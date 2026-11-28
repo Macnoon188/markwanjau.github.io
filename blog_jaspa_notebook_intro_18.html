@@ -140,6 +140,37 @@
       text-decoration: none;
     }
 
+<<<<<<< Updated upstream
+=======
+
+    /* 3D book */
+    .book-scene{position:relative;display:flex;justify-content:center;padding:2.2rem 0 3.4rem;perspective:1300px}
+    .book-scene::after{content:'';position:absolute;bottom:1.4rem;left:50%;width:250px;height:26px;transform:translateX(-42%);background:radial-gradient(ellipse,rgba(129,255,127,.28),rgba(0,0,0,.5) 45%,transparent 72%);filter:blur(6px)}
+    .book{position:relative;width:220px;height:300px;transform-style:preserve-3d;transform:rotateY(-38deg) rotateX(8deg);transition:transform .7s cubic-bezier(.2,.7,.2,1)}
+    .book-scene:hover .book{transform:rotateY(-18deg) rotateX(5deg)}
+    .book .face{position:absolute;backface-visibility:hidden}
+    .book .front{width:220px;height:300px;transform:translateZ(28px);border-radius:3px 8px 8px 3px;background:linear-gradient(135deg,#17402a 0%,#0f2d18 55%,#0a1f11 100%);box-shadow:inset 0 0 0 1px rgba(129,255,127,.25),inset 6px 0 10px rgba(0,0,0,.45),0 0 28px rgba(129,255,127,.12);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:1.6rem 1.2rem;color:#81ff7f}
+    .book .front::before{content:'';position:absolute;inset:14px;border:1px solid rgba(129,255,127,.5);border-radius:2px;pointer-events:none}
+    .book .front::after{content:'';position:absolute;left:18px;top:0;bottom:0;width:6px;background:linear-gradient(90deg,rgba(0,0,0,.28),transparent);}
+    .book .inscr-top{font-family:monospace;font-size:.6rem;letter-spacing:3px;text-transform:uppercase;opacity:.8;margin-bottom:1.1rem}
+    .book .inscr-title{font-family:Georgia,serif;font-size:2.1rem;font-weight:700;letter-spacing:3px;line-height:1.05;color:#b9ffb7;text-shadow:0 0 12px rgba(129,255,127,.55),0 1px 0 rgba(0,0,0,.5)}
+    .book .inscr-rule{width:60px;height:1px;background:rgba(129,255,127,.6);margin:.9rem auto}
+    .book .inscr-sub{font-family:Georgia,serif;font-style:italic;font-size:1rem;color:#9be89a}
+    .book .inscr-vol{font-family:monospace;font-size:.62rem;letter-spacing:2.5px;text-transform:uppercase;margin-top:1.3rem;opacity:.85}
+    .book .back{width:220px;height:300px;transform:translateZ(-28px) rotateY(180deg);background:#0a1f11;border-radius:3px 8px 8px 3px}
+    .book .spine{width:56px;height:300px;left:-28px;transform:rotateY(-90deg);background:linear-gradient(90deg,#0a1f11,#17402a 50%,#0a1f11);border-radius:3px 0 0 3px}
+    .book .pages-edge{width:56px;height:290px;top:5px;right:-28px;transform:rotateY(90deg);background:repeating-linear-gradient(90deg,#e4efe0 0 2px,#bfd0b8 2px 3px)}
+    .book .pages-top{width:216px;height:56px;top:-28px;left:2px;transform:rotateX(90deg);background:repeating-linear-gradient(0deg,#e4efe0 0 2px,#bfd0b8 2px 3px)}
+    .book .pages-bottom{width:216px;height:56px;bottom:-28px;left:2px;transform:rotateX(-90deg);background:repeating-linear-gradient(0deg,#d3e0cd 0 2px,#a9bca2 2px 3px)}
+    .book .ribbon{position:absolute;left:150px;bottom:-34px;width:16px;height:40px;background:#81ff7f;transform:translateZ(8px);clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%)}
+    .book-caption{text-align:center;font-family:monospace;font-size:.72rem;letter-spacing:1.5px;text-transform:uppercase;color:#8b949e;margin:.25rem 0 1.25rem}
+    .notebook-cta{text-align:center;margin:.4rem auto 1.8rem;max-width:420px}
+    .notebook-cta p{color:#8b949e;font-size:.92rem;margin:0 0 .8rem}
+    .notebook-cta .nt-open{display:inline-flex;align-items:center;gap:.5rem;font-family:monospace;font-size:.9rem;font-weight:700;letter-spacing:1px;color:#81ff7f;text-decoration:none;background:linear-gradient(135deg,#0f2d18,#1a4a28);border:1px solid #81ff7f;border-radius:10px;padding:.9rem 2.2rem;transition:box-shadow .25s,transform .2s}
+    .notebook-cta .nt-open:hover{box-shadow:0 0 20px rgba(129,255,127,.35);transform:translateY(-2px);color:#fff;text-decoration:none}
+    @media(max-width:520px){.book-scene{transform:scale(.8);padding:1rem 0 2rem}}
+
+>>>>>>> Stashed changes
     .series-nav {
       background: #0d1117;
       border: 1px solid #21262d;
@@ -184,7 +215,11 @@
         <li><a href="blog_personal_web_tailwindcss_8.html">🌐 Personal Website</a></li>
         <li><a href="blog_windsurf_to_cursor_10.html">⚙️ App Development</a></li>
         <li><a href="blog_docker_nginx_isolated_webservers_11.html">🐳 Docker Infrastructure</a></li>
+<<<<<<< Updated upstream
         <li><a href="jaspa_os_journal_frontmatter.html">📓 Jaspa OS Engineering Journal</a></li>
+=======
+        <li><a href="notebook_volumes.html">📓 Jaspa OS Engineering Journal</a></li>
+>>>>>>> Stashed changes
       </ul>
     </li>
     <li class="dropdown">
@@ -278,6 +313,7 @@
     <!-- NOTEBOOK TEASER -->
     <section class="mag-section">
       <h2>The Engineering Journal</h2>
+<<<<<<< Updated upstream
       <div class="notebook-teaser">
         <img src="images/jaspa-notebook-cover.jpg" alt="Jaspa OS Engineering Journal" />
         <div class="nt-tag">📓 Now Under Projects · Ongoing Series</div>
@@ -291,6 +327,38 @@
         </p>
         <a href="jaspa_os_journal_frontmatter.html" class="nt-open">Open the Notebook →</a>
       </div>
+=======
+      <div class="book-scene" aria-hidden="true">
+        <div class="book">
+          <div class="face back"></div>
+          <div class="face spine"></div>
+          <div class="face pages-edge"></div>
+          <div class="face pages-top"></div>
+          <div class="face pages-bottom"></div>
+          <div class="face front">
+            <div class="inscr-top">Engineering Journal</div>
+            <div class="inscr-title">JASPA<br>OS</div>
+            <div class="inscr-rule"></div>
+            <div class="inscr-sub">Cognitive Platform</div>
+            <div class="inscr-vol">Volumes I &amp; II</div>
+          </div>
+          <div class="ribbon"></div>
+                  </div>
+      </div>
+      <div class="book-caption">📓 Now Under Projects · Ongoing Series</div>
+      <!-- OPEN THE NOTEBOOK -->
+      <div class="notebook-cta">
+        <p>Ready to read the full story?</p>
+        <a href="notebook_volumes.html" class="nt-open">Open the Notebook →</a>
+      </div>
+      <p>
+        A page-by-page engineering notebook tracking the build of Jaspa OS from first principles
+        through architecture, providers, and platform governance. Every entry follows a real
+        engineering log format and closes with a live "State of Jaspa OS" progress readout.
+        Volume I is complete — 37 engineering logs and 8 appendices — and Volume II, the
+        Jaspa Platform Architecture Handbook, is now underway.
+      </p>
+>>>>>>> Stashed changes
       <p>
         If you've been following along since Week 14 and want the full engineering depth behind
         Jaspa OS — not just the highlights — that's where the story continues.
@@ -345,7 +413,11 @@
     <div class="article-nav-strip">
       <a href="blog_hermes_engineering_partner_17.html" class="nav-prev">← 🧠 Week 17 — Engineering Partner</a>
       <a href="blogs.html#ai" class="nav-center">🤖 AI & Automation</a>
+<<<<<<< Updated upstream
       <a href="jaspa_os_journal_frontmatter.html" class="nav-next">📓 Open the Journal →</a>
+=======
+      <a href="notebook_volumes.html" class="nav-next">📓 Open the Journal →</a>
+>>>>>>> Stashed changes
     </div>
     <a href="index.html" class="return-home">⌂ &nbsp; Return to Home</a>
 
