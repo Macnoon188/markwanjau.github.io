@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Engineering Log #005 — Kernel Responsibilities | Jaspa OS v2.0 Engineering Journal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,400;1,8..60,500&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#f3ecd9; --paper-edge:#e7dcc0; --ink:#23241f; --ink-soft:#4a4a3f; --ink-faint:#8a8672;
+    --rule:#c9bd9c; --accent:#8a3324; --accent-2:#3f5c4a; --accent-blue:#3a5f7d; --stamp:#6b6350;
+    --bar-fill:#3f5c4a; --bar-empty:#d8cead;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #1c1a15; }
+  body { font-family: 'Source Serif 4', Georgia, serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
+  .exit-strip { background: #14120e; border-bottom: 1px solid #2a271f; padding: 0.7rem 1.5rem; display: flex; justify-content: space-between; align-items: center; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 0.5px; }
+  .exit-strip a { color: #a8a290; text-decoration: none; transition: color 0.2s; }
+  .exit-strip a:hover { color: #f3ecd9; }
+  .exit-strip .vol-tag { color: #6b6350; text-transform: uppercase; letter-spacing: 2px; }
+  .notebook-stage { min-height: calc(100vh - 46px); display: flex; justify-content: center; padding: 3rem 1.25rem 2rem; background: radial-gradient(ellipse at 50% -10%, #2a2620 0%, transparent 60%), #1c1a15; }
+  .page { position: relative; width: 100%; max-width: 760px; background: var(--paper); box-shadow: 0 1px 0 rgba(255,255,255,0.4) inset, 0 30px 60px -20px rgba(0,0,0,0.6), 0 0 0 1px var(--paper-edge); border-radius: 2px; padding: 3.5rem 3.25rem 2.75rem; }
+  .page::before { content: ''; position: absolute; inset: 0; background-image: repeating-linear-gradient(180deg, transparent 0px, transparent 31px, rgba(140,130,95,0.07) 32px); pointer-events: none; border-radius: 2px; }
+  .page::after { content: ''; position: absolute; top: 0; bottom: 0; left: 2.25rem; width: 1px; background: rgba(176,72,63,0.28); pointer-events: none; }
+  .page > * { position: relative; z-index: 1; }
+  @media (max-width: 640px) { .page { padding: 2.5rem 1.5rem 2rem; } .page::after { left: 1.1rem; } }
+  .masthead { text-align: center; padding-bottom: 1.5rem; margin-bottom: 2.25rem; border-bottom: 1px solid var(--rule); }
+  .masthead .journal-name { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 3px; text-transform: uppercase; color: var(--stamp); }
+  .masthead .journal-vol { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 2px; color: var(--ink-faint); margin-top: 0.3rem; }
+  .log-header { margin-bottom: 1.75rem; }
+  .log-number { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); font-weight: 700; margin-bottom: 0.4rem; }
+  .log-title { font-family: 'Source Serif 4', Georgia, serif; font-weight: 600; font-size: 1.9rem; line-height: 1.2; color: var(--ink); margin: 0 0 0.6rem; }
+  .log-kicker { font-family: 'Source Serif 4', Georgia, serif; font-style: italic; font-size: 1rem; color: var(--accent-2); margin-bottom: 0; }
+  .field-table { margin-top: 1.75rem; border-top: 1px dashed var(--rule); }
+  .field-row { display: flex; gap: 1.25rem; padding: 0.65rem 0; border-bottom: 1px dashed var(--rule); }
+  .field-label { flex: 0 0 150px; font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; letter-spacing: 1.5px; text-transform: uppercase; color: var(--stamp); padding-top: 0.15rem; }
+  .field-value { flex: 1; font-size: 0.98rem; color: var(--ink-soft); line-height: 1.6; }
+  @media (max-width: 640px) { .field-row { flex-direction: column; gap: 0.2rem; } .field-label { flex: none; } }
+  .section { margin: 2.5rem 0; }
+  .section h2 { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; letter-spacing: 2px; text-transform: uppercase; color: var(--accent-2); font-weight: 700; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--rule); }
+  .section h3 { font-family: 'Source Serif 4', Georgia, serif; font-style: italic; font-weight: 600; font-size: 1.15rem; color: var(--ink); margin: 1.5rem 0 0.75rem; }
+  .section p { font-size: 1.03rem; line-height: 1.85; color: var(--ink); margin: 0 0 1rem; }
+  .drop-line { font-style: italic; color: var(--accent); font-weight: 600; border-left: 3px solid var(--accent); padding-left: 1rem; margin: 1.5rem 0; }
+  ul.plain-list { margin: 0 0 1rem; padding-left: 1.3rem; }
+  ul.plain-list li { font-size: 1rem; line-height: 1.75; color: var(--ink); margin-bottom: 0.4rem; }
+  .concept-block { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; line-height: 1.75; color: var(--ink-soft); background: rgba(176,72,63,0.05); border: 1px dashed var(--rule); padding: 1.4rem 1rem; margin: 1.5rem 0; text-align: center; white-space: pre; overflow-x: auto; }
+  .concept-block .arrow { color: var(--accent); font-weight: 700; }
+  .concept-block .node { color: var(--ink); font-weight: 600; }
+  .principle-plaque { margin: 1.5rem 0; border: 1px solid var(--ink); border-radius: 3px; padding: 1.25rem 1.5rem; background: rgba(255,255,255,0.3); text-align: center; }
+  .principle-plaque .pl-tag { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 2px; text-transform: uppercase; color: var(--stamp); margin-bottom: 0.6rem; }
+  .principle-plaque .pl-title { font-family: 'Source Serif 4', Georgia, serif; font-weight: 700; font-style: italic; font-size: 1.2rem; color: var(--accent); margin: 0; }
+  .adr-block { margin: 1.5rem 0; border: 1px solid var(--rule); border-radius: 3px; overflow: hidden; }
+  .adr-header { background: rgba(176,72,63,0.08); padding: 0.6rem 1.1rem; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 1px; text-transform: uppercase; color: var(--accent); border-bottom: 1px solid var(--rule); display: flex; justify-content: space-between; }
+  .adr-body { padding: 1.1rem 1.4rem; background: rgba(255,255,255,0.25); }
+  .adr-body h4 { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 1px; text-transform: uppercase; color: var(--accent-2); margin: 0.9rem 0 0.4rem; }
+  .adr-body h4:first-child { margin-top: 0; }
+  .adr-body p { font-size: 0.95rem; margin: 0 0 0.5rem; }
+  .marginal-note { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--stamp); letter-spacing: 0.5px; text-transform: uppercase; margin: 0.4rem 0 1.5rem; padding-left: 0.9rem; border-left: 2px solid var(--rule); }
+  .lessons { list-style: none; padding: 0; margin: 0.5rem 0 0; }
+  .lessons li { position: relative; padding: 0.55rem 0 0.55rem 1.6rem; font-size: 0.98rem; line-height: 1.65; color: var(--ink); border-bottom: 1px dotted var(--rule); }
+  .lessons li:last-child { border-bottom: none; }
+  .lessons li::before { content: '—'; position: absolute; left: 0; color: var(--accent); font-weight: 700; }
+  .snapshot-box { margin: 1.5rem 0; border: 1px solid var(--ink); border-radius: 3px; padding: 1.4rem 1.6rem; background: rgba(255,255,255,0.3); }
+  .snapshot-box .snap-title { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 2px; text-transform: uppercase; color: var(--ink); font-weight: 700; margin-bottom: 1rem; padding-bottom: 0.6rem; border-bottom: 1px dashed var(--rule); }
+  .snap-row { display: flex; gap: 1.25rem; padding: 0.4rem 0; font-size: 0.92rem; }
+  .snap-row .snap-label { flex: 0 0 150px; font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; letter-spacing: 1px; text-transform: uppercase; color: var(--stamp); padding-top: 0.1rem; }
+  .snap-row .snap-value { flex: 1; color: var(--ink); }
+  .snap-checks { list-style: none; padding: 0; margin: 0; }
+  .snap-checks li { font-size: 0.92rem; color: var(--ink); padding: 0.25rem 0; }
+  .snap-checks li::before { content: '✓ '; color: var(--accent-2); font-weight: 700; }
+  .snap-stats { display: flex; gap: 2rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--rule); flex-wrap: wrap; }
+  .snap-stat { text-align: left; }
+  .snap-stat .stat-num { font-family: 'JetBrains Mono', monospace; font-size: 1.4rem; font-weight: 700; color: var(--accent-2); display: block; }
+  .snap-stat .stat-label { font-family: 'JetBrains Mono', monospace; font-size: 0.64rem; letter-spacing: 1px; text-transform: uppercase; color: var(--stamp); }
+  .state-panel { margin-top: 3rem; padding-top: 2rem; border-top: 2px solid var(--ink); }
+  .state-panel .state-title { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; letter-spacing: 3px; text-transform: uppercase; color: var(--ink); font-weight: 700; margin-bottom: 0.25rem; }
+  .state-panel .state-sub { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--stamp); margin-bottom: 1.5rem; }
+  .gauge-row { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 0.55rem 0; }
+  .gauge-label { font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; color: var(--ink-soft); flex: 0 0 160px; }
+  .gauge-bar { flex: 1; font-family: 'JetBrains Mono', monospace; font-size: 0.95rem; letter-spacing: 1px; text-align: right; }
+  .gauge-bar .fill { color: var(--bar-fill); }
+  .gauge-bar .empty { color: var(--bar-empty); }
+  .gauge-pct { flex: 0 0 42px; text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--stamp); }
+  @media (max-width: 640px) { .gauge-row { flex-wrap: wrap; } .gauge-label { flex: 1 1 100%; } .gauge-pct { display:none; } }
+  .next-question { margin: 2.5rem 0 0.5rem; padding: 1.5rem 1.6rem; background: rgba(63,92,74,0.06); border: 1px solid rgba(63,92,74,0.3); border-radius: 3px; }
+  .next-question .nq-tag { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 2px; text-transform: uppercase; color: var(--accent-2); margin-bottom: 0.75rem; }
+  .next-question p { font-size: 0.98rem; line-height: 1.75; color: var(--ink); margin: 0 0 0.75rem; }
+  .next-question p:last-child { margin-bottom: 0; }
+  .page-stamp { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--rule); display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem 1.4rem; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 1px; text-transform: uppercase; color: var(--stamp); }
+  .page-stamp .dot { color: var(--rule); }
+  .turn-wrap { max-width: 760px; width: 100%; display: flex; justify-content: space-between; margin: 1.25rem auto 0; padding: 0 0.25rem; }
+  .turn-btn { display: inline-flex; align-items: center; gap: 0.55rem; background: #14120e; border: 1px solid #3a3628; color: #e6dfc7; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; letter-spacing: 1.5px; text-transform: uppercase; text-decoration: none; padding: 0.7rem 1.3rem; border-radius: 3px; transition: background 0.2s, border-color 0.2s, transform 0.15s; }
+  .turn-btn:hover { background: #221f18; border-color: var(--accent); transform: translateX(3px); }
+  .turn-btn .flip-icon { font-size: 1rem; transform: translateY(-1px); }
+  .turn-btn.disabled { opacity: 0.35; pointer-events: none; }
+  .bottom-close { max-width: 760px; margin: 1.75rem auto 0; padding: 0 0.25rem; text-align: center; }
+  .bottom-close a { display: inline-flex; align-items: center; gap: 0.5rem; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 1.5px; text-transform: uppercase; color: #a8a290; text-decoration: none; padding: 0.6rem 0; transition: color 0.2s; }
+  .bottom-close a:hover { color: #f3ecd9; }
+  .bottom-close .close-icon { font-size: 0.85rem; }
+
+  .ref-table { width:100%; border-collapse:collapse; margin:1.25rem 0; font-size:0.88rem; }
+  .ref-table th, .ref-table td { border:1px solid var(--rule); padding:0.5rem 0.7rem; text-align:left; vertical-align:top; }
+  .ref-table th { background:rgba(176,72,63,0.08); font-family:'JetBrains Mono',monospace; font-size:0.64rem; letter-spacing:1px; text-transform:uppercase; color:var(--accent-2); }
+  .ref-table td { color:var(--ink); }
+  .term-card { margin:1.1rem 0; padding:1rem 1.2rem; border:1px solid var(--rule); border-radius:3px; background:rgba(255,255,255,0.28); }
+  .term-card .term-name { font-family:'Source Serif 4',Georgia,serif; font-weight:700; font-style:italic; font-size:1.08rem; color:var(--accent); margin:0 0 0.5rem; }
+  .term-card .term-field { font-size:0.9rem; margin:0.35rem 0; color: var(--ink); }
+  .term-card .term-field b { font-family:'JetBrains Mono',monospace; font-size:0.63rem; letter-spacing:1px; text-transform:uppercase; color:var(--stamp); display:block; margin-bottom:0.1rem; font-style:normal; }
+  .letter-divider { font-family:'JetBrains Mono',monospace; font-size:1.3rem; font-weight:700; color:var(--accent); border-bottom:2px solid var(--ink); padding-bottom:0.3rem; margin:2.25rem 0 1rem; letter-spacing:1px; }
+  .mini-block { margin:1rem 0; border:1px solid var(--rule); border-radius:3px; overflow:hidden; }
+  .mini-head { background:rgba(63,92,74,0.08); padding:0.55rem 1rem; font-family:'JetBrains Mono',monospace; font-size:0.7rem; letter-spacing:1px; text-transform:uppercase; color:var(--accent-2); border-bottom:1px solid var(--rule); display:flex; justify-content:space-between; }
+  .mini-body { padding:0.85rem 1.1rem; background:rgba(255,255,255,0.22); font-size:0.92rem; }
+  .mini-body p { margin:0 0 0.4rem; }
+  .mini-body .mb-label { font-family:'JetBrains Mono',monospace; font-size:0.62rem; letter-spacing:1px; text-transform:uppercase; color:var(--stamp); margin:0.5rem 0 0.1rem; }
+  .mini-body .mb-label:first-child { margin-top:0; }
+  .stat-strip { display:flex; flex-wrap:wrap; gap:1.75rem; margin:1.25rem 0; padding:1rem 1.2rem; border:1px solid var(--ink); border-radius:3px; background:rgba(255,255,255,0.3); }
+  .stat-strip .stat { text-align:left; }
+  .stat-strip .stat .n { font-family:'JetBrains Mono',monospace; font-size:1.3rem; font-weight:700; color:var(--accent-2); display:block; }
+  .stat-strip .stat .l { font-family:'JetBrains Mono',monospace; font-size:0.6rem; letter-spacing:1px; text-transform:uppercase; color:var(--stamp); }
+  .closing-remarks { margin:2.5rem 0 0.5rem; padding:1.5rem 1.6rem; background:rgba(63,92,74,0.06); border:1px solid rgba(63,92,74,0.3); border-radius:3px; }
+  .closing-remarks .cr-tag { font-family:'JetBrains Mono',monospace; font-size:0.66rem; letter-spacing:2px; text-transform:uppercase; color:var(--accent-2); margin-bottom:0.75rem; }
+  .closing-remarks p { font-size:0.98rem; line-height:1.75; color:var(--ink); margin:0 0 0.75rem; }
+  .closing-remarks p:last-child { margin-bottom:0; }
+  .phase-block { margin:1.5rem 0; border:1px solid var(--rule); border-radius:3px; overflow:hidden; }
+  .phase-head { background:rgba(176,72,63,0.08); padding:0.65rem 1.1rem; font-family:'JetBrains Mono',monospace; font-size:0.72rem; letter-spacing:1px; text-transform:uppercase; color:var(--accent); border-bottom:1px solid var(--rule); display:flex; justify-content:space-between; }
+  .phase-body { padding:1rem 1.3rem; background:rgba(255,255,255,0.25); }
+  .phase-body h4 { font-family:'JetBrains Mono',monospace; font-size:0.68rem; letter-spacing:1px; text-transform:uppercase; color:var(--accent-2); margin:0.8rem 0 0.35rem; }
+  .phase-body h4:first-child { margin-top:0; }
+  .phase-body p { font-size:0.92rem; margin:0 0 0.5rem; }
+
+  .code-block{font-family:'JetBrains Mono',monospace;font-size:.78rem;line-height:1.7;color:var(--ink);background:rgba(63,92,74,0.07);border-left:3px solid var(--accent-2);padding:1rem 1.2rem;margin:1.25rem 0;white-space:pre;overflow-x:auto}
+  .concept-block{display:flex;justify-content:center;text-align:left}
+  .concept-block .node{display:block;text-align:left;font-weight:500}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:1.25rem 0}
+  .two-col .col{border:1px solid var(--rule);border-radius:3px;padding:.9rem 1.1rem;background:rgba(255,255,255,0.28)}
+  .two-col .col h4{font-family:'JetBrains Mono',monospace;font-size:.68rem;letter-spacing:1px;text-transform:uppercase;color:var(--accent-2);margin:0 0 .5rem}
+  .two-col .col ul{margin:0;padding-left:1.1rem}
+  .goal{margin:.9rem 0}.goal b{font-family:'JetBrains Mono',monospace;font-size:.74rem;letter-spacing:1px;text-transform:uppercase;color:var(--accent);display:block}
+  .section .obs{font-size:1rem}
+  @media(max-width:640px){.two-col{grid-template-columns:1fr}}
+  .exit-strip{position:relative}
+  .jump-nav{position:relative}
+  .jump-toggle{background:none;border:none;color:#a8a290;font-family:'JetBrains Mono',monospace;font-size:0.72rem;letter-spacing:0.5px;cursor:pointer;padding:0;transition:color .2s}
+  .jump-toggle:hover,.jump-toggle.open{color:#f3ecd9}
+  .jump-menu{display:none;position:absolute;top:calc(100% + 10px);left:50%;transform:translateX(-50%);background:#1c1a15;border:1px solid #3a3628;border-radius:6px;padding:.5rem 0;min-width:320px;max-height:70vh;overflow-y:auto;box-shadow:0 20px 40px -10px rgba(0,0,0,.7);z-index:50}
+  .jump-menu.open{display:block}
+  .jump-part{font-family:'JetBrains Mono',monospace;font-size:.62rem;letter-spacing:1.5px;text-transform:uppercase;color:#6b6350;padding:.6rem 1.1rem .3rem;border-top:1px solid #2a271f}
+  .jump-part:first-child{border-top:none}
+  .jump-menu a,.jump-menu span.soon{display:block;padding:.4rem 1.1rem;font-family:'JetBrains Mono',monospace;font-size:.78rem;color:#d8d2bc;text-decoration:none}
+  .jump-menu a:hover{background:#262319;color:#f3ecd9}
+  .jump-menu a.current{color:#b0483f;font-weight:700}
+  .jump-menu span.soon{color:#6b6350}
+  .jump-menu a.toc-link{border-top:1px solid #2a271f;margin-top:.3rem;padding-top:.6rem;color:#8a8672}
+  @media(max-width:640px){.jump-menu{min-width:260px}.exit-strip .vol-tag{display:none}}
+  .toc-part{margin:2rem 0}
+  .toc-part-title{font-family:'JetBrains Mono',monospace;font-size:.78rem;letter-spacing:2px;text-transform:uppercase;color:var(--accent-2);font-weight:700;padding-bottom:.5rem;border-bottom:1px solid var(--rule);margin-bottom:.5rem}
+  .toc-entry{display:flex;align-items:baseline;gap:.8rem;padding:.55rem 0;border-bottom:1px dotted var(--rule)}
+  .toc-num{flex:0 0 3.2rem;font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--accent);font-weight:700}
+  .toc-entry .title{flex:0 1 auto;font-size:1rem}
+  .toc-entry a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--accent)}
+  .toc-entry a:hover{color:var(--accent)}
+  .toc-dots{flex:1;border-bottom:1px dotted var(--rule);transform:translateY(-4px)}
+  .status-tag{font-family:'JetBrains Mono',monospace;font-size:.62rem;letter-spacing:1px;text-transform:uppercase;color:var(--accent-2)}
+  .toc-entry.pending .title,.toc-entry.pending .toc-num{color:var(--ink-faint)}
+  .toc-entry.pending .status-tag{color:var(--ink-faint)}
+</style>
+</head>
+<body>
+  <div class="exit-strip">
+    <a href="projects.html#ai-cognitive">← Close Notebook</a>
+    <div class="jump-nav">
+      <button class="jump-toggle" onclick="toggleJumpMenu(this)">📖 Jump to Page ▾</button>
+      <div class="jump-menu" id="jumpMenu">
+        <div class="jump-part">Volume II — Front Matter</div>
+        <a href="v2_journal_frontmatter.html">Cover &amp; Table of Contents</a>
+        <div class="jump-part">Part I — From Cognitive Platform to Cognitive OS</div>
+        <a href="v2_engineering_log_001.html">#001 Why Jaspa Changed</a>
+        <a href="v2_engineering_log_002.html">#002 Lessons from Version 1</a>
+        <a href="v2_engineering_log_003.html">#003 The Capability Layer</a>
+        <a href="v2_engineering_log_004.html">#004 Evolution of the Architecture</a>
+        <div class="jump-part">Part II — Kernel Architecture</div>
+        <a href="v2_engineering_log_005.html" class="current">#005 Kernel Responsibilities</a>
+        <a href="v2_engineering_log_006.html">#006 Kernel Boot Sequence</a>
+        <a href="v2_engineering_log_007.html">#007 Configuration System</a>
+        <a href="notebook_volumes.html" class="toc-link">📚 All Volumes</a>
+        <a href="jaspa_os_journal_frontmatter.html" class="toc-link">📓 Volume I — Table of Contents</a>
+      </div>
+    </div>
+    <span class="vol-tag">Jaspa OS · Engineering Journal · Vol. II</span>
+  </div>
+  <div class="notebook-stage">
+    <div class="page">
+      <div class="masthead">
+        <div class="journal-name">Jaspa OS v2.0 — Cognitive Operating System</div>
+        <div class="journal-vol">Engineering Journal · Volume II</div>
+      </div>
+      <div class="log-header">
+        <div class="log-number">Engineering Log #005 · Chapter 5</div>
+        <h1 class="log-title">Kernel Responsibilities</h1>
+        <p class="log-kicker">The kernel coordinates; it does not compute. Every request passes through it before reaching its destination.</p>
+        <div class="field-table">
+          <div class="field-row"><div class="field-label">Date</div><div class="field-value">20 July 2026</div></div>
+          <div class="field-row"><div class="field-label">Part</div><div class="field-value">Part II — Kernel Architecture</div></div>
+          <div class="field-row"><div class="field-label">Objective</div><div class="field-value">Define what the Jaspa Kernel is responsible for, what it deliberately excludes, and the boundaries it enforces.</div></div>
+        </div>
+      </div>
+      <div class="section">
+        <h2>Abstract</h2>
+        <p>At the center of every operating system lies a kernel responsible for coordinating resources, enforcing system policies, and providing stable interfaces to higher-level components. Jaspa adopts the same architectural philosophy. Rather than serving as another application layer, the kernel acts as the central orchestration engine through which all cognitive activities are coordinated.</p><p>Unlike traditional operating systems that manage processors, memory, storage, and hardware devices, the Jaspa Kernel manages capabilities, providers, execution flows, configuration, diagnostics, and platform state. Every request entering the platform passes through the kernel before reaching its destination.</p><p class="drop-line">This chapter defines the responsibilities of the Jaspa Kernel, the architectural boundaries it enforces, and the design principles that ensure long-term maintainability.</p>
+      </div>
+      <div class="section">
+        <h2>5.1 Defining the Kernel</h2>
+        <p>The Jaspa Kernel is the core runtime responsible for coordinating every subsystem within the platform. Its responsibilities include:</p><ul class="plain-list"><li>System initialization</li><li>Configuration loading</li><li>Capability registration</li><li>Provider management</li><li>Execution orchestration</li><li>Health monitoring</li><li>Diagnostics</li><li>Event distribution</li><li>Resource coordination</li><li>Lifecycle management</li></ul><p>The kernel deliberately avoids implementing provider-specific functionality.</p><p class="drop-line">Instead, it coordinates specialized components that perform those tasks.</p>
+      </div>
+      <div class="section">
+        <h2>5.2 Architectural Position</h2>
+        <p>The kernel occupies the central layer of the platform.</p><div class="concept-block"><span class="node">                    Applications
+      ┌─────────────────┼─────────────────┐
+      │                 │                 │
+ Desktop UI         Website API      CLI Interface
+      │                 │                 │
+      └─────────────────┼─────────────────┘
+                        │
+                        ▼
+                  Jaspa Kernel
+                        │
+  ┌────────────┬────────┼────────┬────────────┐
+  │            │        │        │            │
+Capabilities Providers Memory  Events     Diagnostics
+  │            │        │        │            │
+  └────────────┴────────┴────────┴────────────┘</span></div><p class="drop-line">Every platform service communicates through the kernel rather than directly with one another.</p>
+      </div>
+      <div class="section">
+        <h2>5.3 Architectural Philosophy</h2>
+        <p>The kernel follows three guiding principles.</p><div class="goal"><b>Coordination Rather Than Computation</b>The kernel should coordinate work. It should not perform reasoning, generate images, or search the web. Instead, it delegates those responsibilities to registered capabilities.</div><div class="goal"><b>Stable Interfaces</b>Internal implementations may change. Kernel interfaces should not. Applications interacting with the kernel should remain unaffected by provider changes.</div><div class="goal"><b>Explicit Responsibility</b>Every responsibility must belong to one subsystem. Ambiguous ownership inevitably produces duplicated logic.</div>
+      </div>
+      <div class="section">
+        <h2>5.4 Core Responsibilities</h2>
+        <p>The kernel owns the following responsibilities.</p><table class="ref-table"><tr><th>Responsibility</th><th>Description</th></tr><tr><td>Boot Management</td><td>Platform startup</td></tr><tr><td>Configuration</td><td>Load platform settings</td></tr><tr><td>Capability Registry</td><td>Register capabilities</td></tr><tr><td>Capability Manager</td><td>Coordinate execution</td></tr><tr><td>Provider Router</td><td>Select providers</td></tr><tr><td>Event Bus</td><td>Internal communication</td></tr><tr><td>Diagnostics</td><td>Monitor health</td></tr><tr><td>Lifecycle</td><td>Manage services</td></tr><tr><td>Security</td><td>Enforce policies</td></tr><tr><td>Telemetry</td><td>Collect runtime metrics</td></tr></table><p>Each responsibility exists independently. The kernel coordinates them collectively.</p>
+      </div>
+      <div class="section">
+        <h2>5.5 What the Kernel Does NOT Do</h2>
+        <p>Equally important are responsibilities intentionally excluded from the kernel. The kernel does not:</p><ul class="plain-list"><li>Execute LLM inference</li><li>Generate images</li><li>Browse the Internet</li><li>Store application data</li><li>Render user interfaces</li><li>Manage websites</li><li>Perform provider-specific authentication</li><li>Implement business logic</li></ul><p class="drop-line">Keeping the kernel small improves maintainability.</p>
+      </div>
+      <div class="section">
+        <h2>5.6 Boot Coordination</h2>
+        <p>System startup begins inside the kernel.</p><div class="concept-block"><span class="node">Power On
+     │
+     ▼
+Kernel Startup
+     │
+     ▼
+Configuration Loader
+     │
+     ▼
+Capability Registration
+     │
+     ▼
+Provider Discovery
+     │
+     ▼
+Diagnostics
+     │
+     ▼
+Ready</span></div><p>Every subsystem enters the platform through controlled initialization.</p>
+      </div>
+      <div class="section">
+        <h2>5.7 Capability Coordination</h2>
+        <p>Every request enters through the Capability Layer.</p><div class="concept-block"><span class="node">User Request
+      │
+      ▼
+Capability Layer
+      │
+      ▼
+Kernel
+      │
+      ▼
+Capability Manager
+      │
+      ▼
+Execution</span></div><p>The kernel validates that requested capabilities exist before execution begins.</p>
+      </div>
+      <div class="section">
+        <h2>5.8 Provider Coordination</h2>
+        <p>Providers never communicate directly with clients. Instead, the kernel delegates provider selection to the Provider Router.</p><div class="concept-block"><span class="node">Capability
+      │
+      ▼
+Kernel
+      │
+      ▼
+Provider Router
+      │
+      ▼
+Provider</span></div><p>This separation enables runtime provider replacement without affecting client applications.</p>
+      </div>
+      <div class="section">
+        <h2>5.9 Configuration Ownership</h2>
+        <p>All configuration enters through the kernel.</p><div class="code-block">configs/
+├── jaspa.yaml
+├── providers.yaml
+├── capabilities.yaml
+├── transports.yaml
+└── policies.yaml</div><p>The kernel validates configuration before any subsystem initializes. Invalid configuration prevents startup.</p><p class="drop-line">This “fail fast” approach avoids undefined runtime behaviour.</p>
+      </div>
+      <div class="section">
+        <h2>5.10 Lifecycle Management</h2>
+        <p>The kernel controls the lifecycle of every registered component.</p><div class="concept-block"><span class="node">Initialize
+     │
+     ▼
+Start
+     │
+     ▼
+Running
+     │
+     ▼
+Paused
+     │
+     ▼
+Stopped</span></div><p>Every component follows the same lifecycle. Uniform lifecycle management simplifies debugging.</p>
+      </div>
+      <div class="section">
+        <h2>5.11 Event Distribution</h2>
+        <p>Subsystems communicate through events rather than direct dependencies.</p><div class="concept-block"><span class="node">Capability Registered
+          │
+          ▼
+      Event Bus
+          │
+ ┌────────┼────────┐
+ │        │        │
+Logs  Telemetry Diagnostics</span></div><p>Advantages include:</p><ul class="plain-list"><li>Loose coupling</li><li>Easier testing</li><li>Better observability</li><li>Independent evolution</li></ul>
+      </div>
+      <div class="section">
+        <h2>5.12 Health Monitoring</h2>
+        <p>The kernel continuously evaluates platform health. Examples include:</p><ul class="plain-list"><li>Provider availability</li><li>Capability readiness</li><li>Configuration integrity</li><li>Memory consumption</li><li>Execution latency</li><li>Queue depth</li><li>Error frequency</li></ul><p>These metrics become inputs to diagnostics and self-healing.</p>
+      </div>
+      <div class="section">
+        <h2>5.13 Security Boundary</h2>
+        <p>The kernel establishes the primary trust boundary. Responsibilities include:</p><ul class="plain-list"><li>Authentication delegation</li><li>Authorization enforcement</li><li>Capability permissions</li><li>Provider validation</li><li>Configuration protection</li><li>Secret management</li></ul><p>Security policies are enforced before execution begins.</p>
+      </div>
+      <div class="section">
+        <h2>5.14 Failure Handling</h2>
+        <p>Failures should remain localized.</p><div class="concept-block"><span class="node">Capability
+      │
+      ▼
+Failure
+      │
+      ▼
+Kernel
+      │
+      ▼
+Recovery Policy
+      │
+      ▼
+Fallback Provider</span></div><p class="drop-line">A provider failure should never crash the operating system.</p>
+      </div>
+      <div class="section">
+        <h2>5.15 Logging Responsibilities</h2>
+        <p>The kernel records major system events. Examples include:</p><ul class="plain-list"><li>Startup</li><li>Shutdown</li><li>Capability registration</li><li>Provider selection</li><li>Execution failures</li><li>Recovery attempts</li><li>Configuration changes</li></ul><p>Logging forms the foundation of platform observability.</p>
+      </div>
+      <div class="section">
+        <h2>5.16 Self-Healing Integration</h2>
+        <p>One of the most significant additions in Version 3 is the integration of the Self-Healing Engine.</p><div class="concept-block"><span class="node">Failure
+     │
+     ▼
+Kernel
+     │
+     ▼
+Diagnostics
+     │
+     ▼
+Self-Healing
+     │
+     ▼
+Recovered</span></div><p>Rather than merely reporting failures, the kernel attempts corrective action whenever recovery policies permit.</p>
+      </div>
+      <div class="section">
+        <h2>5.17 Internal Organization</h2>
+        <p>A conceptual organization of the kernel is shown below.</p><div class="code-block">kernel/
+├── boot/
+├── configuration/
+├── capabilities/
+├── routing/
+├── execution/
+├── diagnostics/
+├── telemetry/
+├── events/
+├── security/
+├── recovery/
+└── lifecycle/</div><p>Each module owns a clearly defined responsibility.</p>
+      </div>
+      <div class="section">
+        <h2>5.18 Engineering Principles</h2>
+        <p>The kernel is governed by several architectural principles.</p><ul class="plain-list"><li>Centralized coordination.</li><li>Decentralized execution.</li><li>Stable public interfaces.</li><li>Explicit ownership.</li><li>Minimal coupling.</li><li>Event-driven communication.</li><li>Fail safely.</li><li>Recover automatically.</li><li>Observe continuously.</li><li>Replace implementations, not interfaces.</li></ul><p>These principles have remained consistent throughout the evolution of Jaspa.</p>
+      </div>
+      <div class="section">
+        <h2>5.19 Kernel Versus Traditional Operating Systems</h2>
+        <table class="ref-table"><tr><th>Traditional OS Kernel</th><th>Jaspa Kernel</th></tr><tr><td>Process scheduling</td><td>Capability scheduling</td></tr><tr><td>Device drivers</td><td>Provider interfaces</td></tr><tr><td>Memory management</td><td>Capability lifecycle</td></tr><tr><td>File system</td><td>Knowledge infrastructure</td></tr><tr><td>Interrupt handling</td><td>Event bus</td></tr><tr><td>System calls</td><td>Capability requests</td></tr><tr><td>Process monitoring</td><td>Provider diagnostics</td></tr><tr><td>Kernel panic recovery</td><td>Self-healing engine</td></tr></table><p>Although operating in different domains, both systems perform analogous coordination functions.</p>
+      </div>
+      <div class="section">
+        <h2>5.20 Future Evolution</h2>
+        <p>Future versions of the kernel are expected to support:</p><ul class="plain-list"><li>Dynamic capability loading</li><li>Hot-swappable providers</li><li>Distributed kernel coordination</li><li>Cluster-wide scheduling</li><li>Intelligent resource allocation</li><li>Autonomous optimization</li><li>Federated orchestration</li></ul><p>These enhancements build upon the stable architectural contracts established in the current kernel.</p>
+      </div>
+      <div class="section">
+        <h2>Summary</h2>
+        <p>The Jaspa Kernel is responsible for coordinating every subsystem within the platform while deliberately avoiding provider-specific implementations. By separating orchestration from execution, the kernel establishes a stable architectural foundation capable of supporting an evolving ecosystem of providers, tools, agents, and services.</p><p class="drop-line">Its role is not to perform intelligence directly, but to ensure that intelligence is delivered reliably, securely, and consistently regardless of how underlying implementations evolve.</p>
+      </div>
+      <div class="section">
+        <h2>Referenced Chapters</h2>
+        <table class="ref-table"><tr><th>Reference</th></tr><tr><td>Chapter 3 — The Capability Layer</td></tr><tr><td>Chapter 4 — Evolution of the Architecture (V1 → V3)</td></tr><tr><td>Chapter 6 — Kernel Boot Sequence</td></tr><tr><td>Chapter 7 — Configuration System</td></tr><tr><td>Chapter 8 — Capability Manager</td></tr><tr><td>Chapter 12 — Provider Router</td></tr><tr><td>Chapter 28 — Observability</td></tr><tr><td>Chapter 31 — Diagnostics</td></tr><tr><td>Chapter 37 — Jaspa OS v3 Architecture</td></tr></table>
+      </div>
+      <div class="section">
+        <h2>Engineering Observations</h2>
+        <p>The decision to position the kernel as an orchestration engine rather than an execution engine represents one of the most significant architectural shifts in Jaspa's evolution. This separation allows capabilities, providers, and integrations to evolve independently while preserving stable system behavior. As additional services such as MCP servers, distributed agents, and digital creation engines become integrated into the platform, the kernel remains the consistent coordination layer through which all platform activities are managed.</p>
+      </div>
+      <div class="closing-remarks">
+        <div class="cr-tag">// Closing Remarks</div>
+        <p>Every operating system derives its reliability from a well-defined kernel. The Jaspa Kernel fulfills the same role within the cognitive domain, coordinating platform services through explicit architectural contracts rather than tightly coupled implementations.</p><p>The following chapter examines how this kernel initializes itself during startup, tracing the complete boot sequence from process launch to operational readiness.</p>
+      </div>
+      <div class="page-stamp">
+        <span>Engineering Log #005</span><span class="dot">·</span><span>Page 5</span><span class="dot">·</span><span>Version 2.0</span>
+      </div>
+    </div>
+  </div>
+  <div class="turn-wrap">
+    <a href="v2_engineering_log_004.html" class="turn-btn"><span class="flip-icon">←</span> Turn Page</a>
+    <a href="v2_engineering_log_006.html" class="turn-btn">Turn Page <span class="flip-icon">→</span></a>
+  </div>
+  <div class="bottom-close">
+    <a href="projects.html#ai-cognitive"><span class="close-icon">✕</span> Close Notebook</a>
+  </div>
+<script>
+function toggleJumpMenu(btn){
+  var menu=document.getElementById('jumpMenu');
+  menu.classList.toggle('open');btn.classList.toggle('open');
+  document.addEventListener('click',function c(e){
+    if(!btn.contains(e.target)&&!menu.contains(e.target)){menu.classList.remove('open');btn.classList.remove('open');document.removeEventListener('click',c);}
+  });
+}
+</script>
+<script src="v2_nav.js"></script>
+</body>
+</html>

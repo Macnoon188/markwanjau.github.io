@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Engineering Log #025 — Failure Isolation | Jaspa OS Engineering Journal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,400;1,8..60,500&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#f3ecd9; --paper-edge:#e7dcc0; --ink:#23241f; --ink-soft:#4a4a3f; --ink-faint:#8a8672;
+    --rule:#c9bd9c; --accent:#8a3324; --accent-2:#3f5c4a; --accent-blue:#3a5f7d; --stamp:#6b6350;
+    --bar-fill:#3f5c4a; --bar-empty:#d8cead;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #1c1a15; }
+  body { font-family: 'Source Serif 4', Georgia, serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
+  .exit-strip { background: #14120e; border-bottom: 1px solid #2a271f; padding: 0.7rem 1.5rem; display: flex; justify-content: space-between; align-items: center; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 0.5px; }
+  .exit-strip a { color: #a8a290; text-decoration: none; transition: color 0.2s; }
+  .exit-strip a:hover { color: #f3ecd9; }
+  .exit-strip .vol-tag { color: #6b6350; text-transform: uppercase; letter-spacing: 2px; }
+  .notebook-stage { min-height: calc(100vh - 46px); display: flex; justify-content: center; padding: 3rem 1.25rem 2rem; background: radial-gradient(ellipse at 50% -10%, #2a2620 0%, transparent 60%), #1c1a15; }
+  .page { position: relative; width: 100%; max-width: 760px; background: var(--paper); box-shadow: 0 1px 0 rgba(255,255,255,0.4) inset, 0 30px 60px -20px rgba(0,0,0,0.6), 0 0 0 1px var(--paper-edge); border-radius: 2px; padding: 3.5rem 3.25rem 2.75rem; }
+  .page::before { content: ''; position: absolute; inset: 0; background-image: repeating-linear-gradient(180deg, transparent 0px, transparent 31px, rgba(140,130,95,0.07) 32px); pointer-events: none; border-radius: 2px; }
+  .page::after { content: ''; position: absolute; top: 0; bottom: 0; left: 2.25rem; width: 1px; background: rgba(176,72,63,0.28); pointer-events: none; }
+  .page > * { position: relative; z-index: 1; }
+  @media (max-width: 640px) { .page { padding: 2.5rem 1.5rem 2rem; } .page::after { left: 1.1rem; } }
+  .masthead { text-align: center; padding-bottom: 1.5rem; margin-bottom: 2.25rem; border-bottom: 1px solid var(--rule); }
+  .masthead .journal-name { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 3px; text-transform: uppercase; color: var(--stamp); }
+  .masthead .journal-vol { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 2px; color: var(--ink-faint); margin-top: 0.3rem; }
+  .log-header { margin-bottom: 1.75rem; }
+  .log-number { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); font-weight: 700; margin-bottom: 0.4rem; }
+  .log-title { font-family: 'Source Serif 4', Georgia, serif; font-weight: 600; font-size: 1.9rem; line-height: 1.2; color: var(--ink); margin: 0 0 0.6rem; }
+  .log-kicker { font-family: 'Source Serif 4', Georgia, serif; font-style: italic; font-size: 1rem; color: var(--accent-2); margin-bottom: 0; }
+  .field-table { margin-top: 1.75rem; border-top: 1px dashed var(--rule); }
+  .field-row { display: flex; gap: 1.25rem; padding: 0.65rem 0; border-bottom: 1px dashed var(--rule); }
+  .field-label { flex: 0 0 150px; font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; letter-spacing: 1.5px; text-transform: uppercase; color: var(--stamp); padding-top: 0.15rem; }
+  .field-value { flex: 1; font-size: 0.98rem; color: var(--ink-soft); line-height: 1.6; }
+  @media (max-width: 640px) { .field-row { flex-direction: column; gap: 0.2rem; } .field-label { flex: none; } }
+  .section { margin: 2.5rem 0; }
+  .section h2 { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; letter-spacing: 2px; text-transform: uppercase; color: var(--accent-2); font-weight: 700; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--rule); }
+  .section h3 { font-family: 'Source Serif 4', Georgia, serif; font-style: italic; font-weight: 600; font-size: 1.15rem; color: var(--ink); margin: 1.5rem 0 0.75rem; }
+  .section p { font-size: 1.03rem; line-height: 1.85; color: var(--ink); margin: 0 0 1rem; }
+  .drop-line { font-style: italic; color: var(--accent); font-weight: 600; border-left: 3px solid var(--accent); padding-left: 1rem; margin: 1.5rem 0; }
+  ul.plain-list { margin: 0 0 1rem; padding-left: 1.3rem; }
+  ul.plain-list li { font-size: 1rem; line-height: 1.75; color: var(--ink); margin-bottom: 0.4rem; }
+  .marginal-note { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--stamp); letter-spacing: 0.5px; text-transform: uppercase; margin: 0.4rem 0 1.5rem; padding-left: 0.9rem; border-left: 2px solid var(--rule); }
+  .lessons { list-style: none; padding: 0; margin: 0.5rem 0 0; }
+  .lessons li { position: relative; padding: 0.55rem 0 0.55rem 1.6rem; font-size: 0.98rem; line-height: 1.65; color: var(--ink); border-bottom: 1px dotted var(--rule); }
+  .lessons li:last-child { border-bottom: none; }
+  .lessons li::before { content: '—'; position: absolute; left: 0; color: var(--accent); font-weight: 700; }
+  .next-question { margin: 2.5rem 0 0.5rem; padding: 1.5rem 1.6rem; background: rgba(63,92,74,0.06); border: 1px solid rgba(63,92,74,0.3); border-radius: 3px; }
+  .next-question .nq-tag { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 2px; text-transform: uppercase; color: var(--accent-2); margin-bottom: 0.75rem; }
+  .next-question p { font-size: 0.98rem; line-height: 1.75; color: var(--ink); margin: 0 0 0.75rem; }
+  .next-question p:last-child { margin-bottom: 0; }
+  .page-stamp { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--rule); display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem 1.4rem; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 1px; text-transform: uppercase; color: var(--stamp); }
+  .page-stamp .dot { color: var(--rule); }
+  .turn-wrap { max-width: 760px; width: 100%; display: flex; justify-content: space-between; margin: 1.25rem auto 0; padding: 0 0.25rem; }
+  .turn-btn { display: inline-flex; align-items: center; gap: 0.55rem; background: #14120e; border: 1px solid #3a3628; color: #e6dfc7; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; letter-spacing: 1.5px; text-transform: uppercase; text-decoration: none; padding: 0.7rem 1.3rem; border-radius: 3px; transition: background 0.2s, border-color 0.2s, transform 0.15s; }
+  .turn-btn:hover { background: #221f18; border-color: var(--accent); transform: translateX(3px); }
+  .turn-btn .flip-icon { font-size: 1rem; transform: translateY(-1px); }
+  .turn-btn.disabled { opacity: 0.35; pointer-events: none; }
+  .bottom-close { max-width: 760px; margin: 1.75rem auto 0; padding: 0 0.25rem; text-align: center; }
+  .bottom-close a { display: inline-flex; align-items: center; gap: 0.5rem; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 1.5px; text-transform: uppercase; color: #a8a290; text-decoration: none; padding: 0.6rem 0; transition: color 0.2s; }
+  .bottom-close a:hover { color: #f3ecd9; }
+  .bottom-close .close-icon { font-size: 0.85rem; }
+</style>
+</head>
+<body>
+
+  <div class="exit-strip">
+    <a href="blogs.html#ai">← Close Notebook</a>
+    <span class="vol-tag">Jaspa OS · Engineering Journal · Vol. I</span>
+  </div>
+
+  <div class="notebook-stage">
+    <div class="page">
+
+      <div class="masthead">
+        <div class="journal-name">Jaspa OS — Cognitive Platform</div>
+        <div class="journal-vol">Engineering Journal · Volume I · Part IV — Platform Governance</div>
+      </div>
+
+      <div class="log-header">
+        <div class="log-number">Engineering Log #025</div>
+        <h1 class="log-title">Failure Isolation</h1>
+
+        <div class="field-table">
+          <div class="field-row">
+            <div class="field-label">Date</div>
+            <div class="field-value">July 2026</div>
+          </div>
+          <div class="field-row">
+            <div class="field-label">Overview</div>
+            <div class="field-value">One of the defining characteristics of a cognitive platform is that failure is expected rather than exceptional. Unlike traditional applications that execute a fixed sequence of operations, Jaspa coordinates multiple capabilities, providers, and execution paths to complete a single request. In such an environment, isolated failures are inevitable.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <p>The engineering challenge is therefore not to eliminate failure, but to prevent it from propagating throughout the system.</p>
+        <p class="drop-line">Failure isolation became a core architectural objective because the reliability of the platform depends on containing faults within the smallest possible boundary while allowing the remainder of the system to continue operating.</p>
+      </div>
+
+      <div class="section">
+        <h2>Designing for Imperfect Systems</h2>
+        <p>Every external dependency introduces uncertainty. A provider may become unavailable. A capability may return invalid output. A network request may time out. A configuration file may contain unexpected values.</p>
+        <p>Rather than assuming these situations are rare, Jaspa treats them as normal operating conditions. Each component is designed to detect failure locally, report it, and recover without compromising unrelated capabilities.</p>
+        <p class="drop-line">This philosophy reduces cascading failures and allows the platform to degrade gracefully instead of terminating unexpectedly.</p>
+      </div>
+
+      <div class="section">
+        <h2>Isolation Boundaries</h2>
+        <p>Failure isolation begins by defining clear boundaries between architectural components. Each subsystem is responsible only for its own state and exposes a well-defined interface to the rest of the platform. Errors are handled within the subsystem whenever possible before they reach higher layers.</p>
+        <p>These boundaries include:</p>
+        <ul class="plain-list">
+          <li>Capability execution</li>
+          <li>Knowledge access</li>
+          <li>Provider communication</li>
+          <li>Memory operations</li>
+          <li>Reflection and planning components</li>
+        </ul>
+        <p>By limiting the scope of failures, the platform preserves stability even when individual services become unavailable.</p>
+      </div>
+
+      <div class="section">
+        <h2>Timeouts</h2>
+        <p class="drop-line">Waiting indefinitely is itself a form of failure.</p>
+        <p>Every operation that depends on external resources should execute within a defined time budget. When that budget expires, the operation is cancelled and a controlled error is returned to the execution engine.</p>
+        <p>Timeouts prevent stalled components from consuming resources indefinitely and ensure that the system remains responsive under degraded conditions.</p>
+      </div>
+
+      <div class="section">
+        <h2>Circuit Breakers</h2>
+        <p>Repeatedly invoking an unhealthy dependency wastes resources and increases latency. To address this, Jaspa adopts the concept of a circuit breaker.</p>
+        <p>When repeated failures exceed an acceptable threshold, the circuit enters an open state. New requests are temporarily rejected rather than forwarded to the failing dependency.</p>
+        <p>After a predefined recovery interval, the platform performs limited health checks. If the dependency has recovered, normal operation resumes automatically.</p>
+        <p class="drop-line">This approach protects both the platform and the failing service while improving overall responsiveness.</p>
+      </div>
+
+      <div class="section">
+        <h2>Graceful Degradation</h2>
+        <p>Not every failure requires the platform to stop working. When an optional capability becomes unavailable, Jaspa should continue executing the remaining portions of the workflow whenever possible.</p>
+        <p>Examples include:</p>
+        <ul class="plain-list">
+          <li>Returning partial results instead of no results.</li>
+          <li>Skipping optional enrichment stages.</li>
+          <li>Falling back to cached knowledge.</li>
+          <li>Selecting alternative execution strategies.</li>
+        </ul>
+        <p class="drop-line">Users generally prefer a useful answer with reduced functionality over a complete failure.</p>
+        <p>Graceful degradation therefore becomes an intentional design objective rather than an emergency response.</p>
+      </div>
+
+      <div class="section">
+        <h2>Error Classification</h2>
+        <p>Not all failures are equal. Jaspa distinguishes between several categories of errors:</p>
+        <ul class="plain-list">
+          <li>Recoverable errors</li>
+          <li>Transient infrastructure failures</li>
+          <li>Permanent configuration errors</li>
+          <li>Validation failures</li>
+          <li>Internal software defects</li>
+        </ul>
+        <p>Each category requires a different response strategy. Recoverable failures may trigger retries, while configuration errors should halt execution until corrected. Software defects should be logged for engineering investigation rather than hidden behind automatic recovery.</p>
+        <p class="drop-line">Consistent error classification enables predictable behaviour throughout the platform.</p>
+      </div>
+
+      <div class="section">
+        <h2>Observability and Diagnostics</h2>
+        <p>Failure isolation depends upon visibility. Every isolated failure should generate sufficient diagnostic information to allow engineers to understand what occurred without reproducing the problem manually.</p>
+        <p>Diagnostic records typically include:</p>
+        <ul class="plain-list">
+          <li>Timestamp</li>
+          <li>Component</li>
+          <li>Operation</li>
+          <li>Failure category</li>
+          <li>Recovery action</li>
+          <li>Execution outcome</li>
+        </ul>
+        <p class="drop-line">Comprehensive diagnostics transform failures into actionable engineering feedback rather than unexplained incidents.</p>
+      </div>
+
+      <div class="section">
+        <h2>Engineering Trade-offs</h2>
+        <p>Perfect availability is neither practical nor desirable. Excessive retry logic may increase latency. Aggressive timeouts may interrupt legitimate operations. Overly sensitive circuit breakers may reduce system throughput.</p>
+        <p class="drop-line">Engineering therefore becomes the process of balancing resilience, responsiveness, and simplicity rather than maximizing any single metric.</p>
+      </div>
+
+      <div class="section">
+        <h2>Lessons Learned</h2>
+        <p>Failure isolation proved to be one of the most influential architectural principles in the development of Jaspa. By assuming that failures will occur, the platform becomes more resilient, easier to diagnose, and significantly more predictable under real-world conditions.</p>
+        <p class="drop-line">The objective is not to build software that never fails. The objective is to build software that continues functioning intelligently when failures inevitably occur.</p>
+      </div>
+
+      <div class="next-question">
+        <div class="nq-tag">// Looking Ahead</div>
+        <p>Failure isolation establishes the operational foundation for the next stage of platform engineering.</p>
+        <p>Once failures can be contained safely, the platform can begin continuously measuring its own health. This naturally leads to the next engineering topic: Capability Health, where resilience shifts from reactive fault handling to proactive monitoring of system readiness.</p>
+      </div>
+
+      <div class="page-stamp">
+        <span>Engineering Log</span><span class="dot">·</span><span>Page 25 of 72</span><span class="dot">·</span><span>Version 1.0</span>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="turn-wrap">
+    <a href="engineering_log_024.html" class="turn-btn"><span class="flip-icon">←</span> Turn Page</a>
+    <a href="engineering_log_026.html" class="turn-btn">Turn Page <span class="flip-icon">→</span></a>
+  </div>
+
+  <div class="bottom-close">
+    <a href="blogs.html#ai"><span class="close-icon">✕</span> Close Notebook</a>
+  </div>
+
+</body>
+</html>

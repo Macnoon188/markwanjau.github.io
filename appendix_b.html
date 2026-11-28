@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Appendix B — Architecture Decision Record (ADR) Index | Jaspa OS Engineering Journal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,400;1,8..60,500&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#f3ecd9; --paper-edge:#e7dcc0; --ink:#23241f; --ink-soft:#4a4a3f; --ink-faint:#8a8672;
+    --rule:#c9bd9c; --accent:#8a3324; --accent-2:#3f5c4a; --accent-blue:#3a5f7d; --stamp:#6b6350;
+    --bar-fill:#3f5c4a; --bar-empty:#d8cead;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #1c1a15; }
+  body { font-family: 'Source Serif 4', Georgia, serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
+  .exit-strip { background: #14120e; border-bottom: 1px solid #2a271f; padding: 0.7rem 1.5rem; display: flex; justify-content: space-between; align-items: center; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 0.5px; }
+  .exit-strip a { color: #a8a290; text-decoration: none; transition: color 0.2s; }
+  .exit-strip a:hover { color: #f3ecd9; }
+  .exit-strip .vol-tag { color: #6b6350; text-transform: uppercase; letter-spacing: 2px; }
+  .notebook-stage { min-height: calc(100vh - 46px); display: flex; justify-content: center; padding: 3rem 1.25rem 2rem; background: radial-gradient(ellipse at 50% -10%, #2a2620 0%, transparent 60%), #1c1a15; }
+  .page { position: relative; width: 100%; max-width: 760px; background: var(--paper); box-shadow: 0 1px 0 rgba(255,255,255,0.4) inset, 0 30px 60px -20px rgba(0,0,0,0.6), 0 0 0 1px var(--paper-edge); border-radius: 2px; padding: 3.5rem 3.25rem 2.75rem; }
+  .page::before { content: ''; position: absolute; inset: 0; background-image: repeating-linear-gradient(180deg, transparent 0px, transparent 31px, rgba(140,130,95,0.07) 32px); pointer-events: none; border-radius: 2px; }
+  .page::after { content: ''; position: absolute; top: 0; bottom: 0; left: 2.25rem; width: 1px; background: rgba(176,72,63,0.28); pointer-events: none; }
+  .page > * { position: relative; z-index: 1; }
+  @media (max-width: 640px) { .page { padding: 2.5rem 1.5rem 2rem; } .page::after { left: 1.1rem; } }
+  .masthead { text-align: center; padding-bottom: 1.5rem; margin-bottom: 2.25rem; border-bottom: 1px solid var(--rule); }
+  .masthead .journal-name { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 3px; text-transform: uppercase; color: var(--stamp); }
+  .masthead .journal-vol { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 2px; color: var(--ink-faint); margin-top: 0.3rem; }
+  .log-header { margin-bottom: 1.75rem; }
+  .log-number { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); font-weight: 700; margin-bottom: 0.4rem; }
+  .log-title { font-family: 'Source Serif 4', Georgia, serif; font-weight: 600; font-size: 1.9rem; line-height: 1.2; color: var(--ink); margin: 0 0 0.6rem; }
+  .log-kicker { font-family: 'Source Serif 4', Georgia, serif; font-style: italic; font-size: 1rem; color: var(--accent-2); margin-bottom: 0; }
+  .field-table { margin-top: 1.75rem; border-top: 1px dashed var(--rule); }
+  .field-row { display: flex; gap: 1.25rem; padding: 0.65rem 0; border-bottom: 1px dashed var(--rule); }
+  .field-label { flex: 0 0 150px; font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; letter-spacing: 1.5px; text-transform: uppercase; color: var(--stamp); padding-top: 0.15rem; }
+  .field-value { flex: 1; font-size: 0.98rem; color: var(--ink-soft); line-height: 1.6; }
+  @media (max-width: 640px) { .field-row { flex-direction: column; gap: 0.2rem; } .field-label { flex: none; } }
+  .section { margin: 2.5rem 0; }
+  .section h2 { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; letter-spacing: 2px; text-transform: uppercase; color: var(--accent-2); font-weight: 700; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--rule); }
+  .section h3 { font-family: 'Source Serif 4', Georgia, serif; font-style: italic; font-weight: 600; font-size: 1.15rem; color: var(--ink); margin: 1.5rem 0 0.75rem; }
+  .section p { font-size: 1.03rem; line-height: 1.85; color: var(--ink); margin: 0 0 1rem; }
+  .drop-line { font-style: italic; color: var(--accent); font-weight: 600; border-left: 3px solid var(--accent); padding-left: 1rem; margin: 1.5rem 0; }
+  ul.plain-list { margin: 0 0 1rem; padding-left: 1.3rem; }
+  ul.plain-list li { font-size: 1rem; line-height: 1.75; color: var(--ink); margin-bottom: 0.4rem; }
+  .concept-block { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; line-height: 1.75; color: var(--ink-soft); background: rgba(176,72,63,0.05); border: 1px dashed var(--rule); padding: 1.4rem 1rem; margin: 1.5rem 0; text-align: center; white-space: pre; overflow-x: auto; }
+  .concept-block .arrow { color: var(--accent); font-weight: 700; }
+  .concept-block .node { color: var(--ink); font-weight: 600; }
+  .principle-plaque { margin: 1.5rem 0; border: 1px solid var(--ink); border-radius: 3px; padding: 1.25rem 1.5rem; background: rgba(255,255,255,0.3); text-align: center; }
+  .principle-plaque .pl-tag { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 2px; text-transform: uppercase; color: var(--stamp); margin-bottom: 0.6rem; }
+  .principle-plaque .pl-title { font-family: 'Source Serif 4', Georgia, serif; font-weight: 700; font-style: italic; font-size: 1.2rem; color: var(--accent); margin: 0; }
+  .adr-block { margin: 1.5rem 0; border: 1px solid var(--rule); border-radius: 3px; overflow: hidden; }
+  .adr-header { background: rgba(176,72,63,0.08); padding: 0.6rem 1.1rem; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 1px; text-transform: uppercase; color: var(--accent); border-bottom: 1px solid var(--rule); display: flex; justify-content: space-between; }
+  .adr-body { padding: 1.1rem 1.4rem; background: rgba(255,255,255,0.25); }
+  .adr-body h4 { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 1px; text-transform: uppercase; color: var(--accent-2); margin: 0.9rem 0 0.4rem; }
+  .adr-body h4:first-child { margin-top: 0; }
+  .adr-body p { font-size: 0.95rem; margin: 0 0 0.5rem; }
+  .marginal-note { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--stamp); letter-spacing: 0.5px; text-transform: uppercase; margin: 0.4rem 0 1.5rem; padding-left: 0.9rem; border-left: 2px solid var(--rule); }
+  .lessons { list-style: none; padding: 0; margin: 0.5rem 0 0; }
+  .lessons li { position: relative; padding: 0.55rem 0 0.55rem 1.6rem; font-size: 0.98rem; line-height: 1.65; color: var(--ink); border-bottom: 1px dotted var(--rule); }
+  .lessons li:last-child { border-bottom: none; }
+  .lessons li::before { content: '—'; position: absolute; left: 0; color: var(--accent); font-weight: 700; }
+  .snapshot-box { margin: 1.5rem 0; border: 1px solid var(--ink); border-radius: 3px; padding: 1.4rem 1.6rem; background: rgba(255,255,255,0.3); }
+  .snapshot-box .snap-title { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 2px; text-transform: uppercase; color: var(--ink); font-weight: 700; margin-bottom: 1rem; padding-bottom: 0.6rem; border-bottom: 1px dashed var(--rule); }
+  .snap-row { display: flex; gap: 1.25rem; padding: 0.4rem 0; font-size: 0.92rem; }
+  .snap-row .snap-label { flex: 0 0 150px; font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; letter-spacing: 1px; text-transform: uppercase; color: var(--stamp); padding-top: 0.1rem; }
+  .snap-row .snap-value { flex: 1; color: var(--ink); }
+  .snap-checks { list-style: none; padding: 0; margin: 0; }
+  .snap-checks li { font-size: 0.92rem; color: var(--ink); padding: 0.25rem 0; }
+  .snap-checks li::before { content: '✓ '; color: var(--accent-2); font-weight: 700; }
+  .snap-stats { display: flex; gap: 2rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--rule); flex-wrap: wrap; }
+  .snap-stat { text-align: left; }
+  .snap-stat .stat-num { font-family: 'JetBrains Mono', monospace; font-size: 1.4rem; font-weight: 700; color: var(--accent-2); display: block; }
+  .snap-stat .stat-label { font-family: 'JetBrains Mono', monospace; font-size: 0.64rem; letter-spacing: 1px; text-transform: uppercase; color: var(--stamp); }
+  .state-panel { margin-top: 3rem; padding-top: 2rem; border-top: 2px solid var(--ink); }
+  .state-panel .state-title { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; letter-spacing: 3px; text-transform: uppercase; color: var(--ink); font-weight: 700; margin-bottom: 0.25rem; }
+  .state-panel .state-sub { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--stamp); margin-bottom: 1.5rem; }
+  .gauge-row { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 0.55rem 0; }
+  .gauge-label { font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; color: var(--ink-soft); flex: 0 0 160px; }
+  .gauge-bar { flex: 1; font-family: 'JetBrains Mono', monospace; font-size: 0.95rem; letter-spacing: 1px; text-align: right; }
+  .gauge-bar .fill { color: var(--bar-fill); }
+  .gauge-bar .empty { color: var(--bar-empty); }
+  .gauge-pct { flex: 0 0 42px; text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--stamp); }
+  @media (max-width: 640px) { .gauge-row { flex-wrap: wrap; } .gauge-label { flex: 1 1 100%; } .gauge-pct { display:none; } }
+  .next-question { margin: 2.5rem 0 0.5rem; padding: 1.5rem 1.6rem; background: rgba(63,92,74,0.06); border: 1px solid rgba(63,92,74,0.3); border-radius: 3px; }
+  .next-question .nq-tag { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 2px; text-transform: uppercase; color: var(--accent-2); margin-bottom: 0.75rem; }
+  .next-question p { font-size: 0.98rem; line-height: 1.75; color: var(--ink); margin: 0 0 0.75rem; }
+  .next-question p:last-child { margin-bottom: 0; }
+  .page-stamp { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--rule); display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem 1.4rem; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 1px; text-transform: uppercase; color: var(--stamp); }
+  .page-stamp .dot { color: var(--rule); }
+  .turn-wrap { max-width: 760px; width: 100%; display: flex; justify-content: space-between; margin: 1.25rem auto 0; padding: 0 0.25rem; }
+  .turn-btn { display: inline-flex; align-items: center; gap: 0.55rem; background: #14120e; border: 1px solid #3a3628; color: #e6dfc7; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; letter-spacing: 1.5px; text-transform: uppercase; text-decoration: none; padding: 0.7rem 1.3rem; border-radius: 3px; transition: background 0.2s, border-color 0.2s, transform 0.15s; }
+  .turn-btn:hover { background: #221f18; border-color: var(--accent); transform: translateX(3px); }
+  .turn-btn .flip-icon { font-size: 1rem; transform: translateY(-1px); }
+  .turn-btn.disabled { opacity: 0.35; pointer-events: none; }
+  .bottom-close { max-width: 760px; margin: 1.75rem auto 0; padding: 0 0.25rem; text-align: center; }
+  .bottom-close a { display: inline-flex; align-items: center; gap: 0.5rem; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 1.5px; text-transform: uppercase; color: #a8a290; text-decoration: none; padding: 0.6rem 0; transition: color 0.2s; }
+  .bottom-close a:hover { color: #f3ecd9; }
+  .bottom-close .close-icon { font-size: 0.85rem; }
+
+  .ref-table { width:100%; border-collapse:collapse; margin:1.25rem 0; font-size:0.88rem; }
+  .ref-table th, .ref-table td { border:1px solid var(--rule); padding:0.5rem 0.7rem; text-align:left; vertical-align:top; }
+  .ref-table th { background:rgba(176,72,63,0.08); font-family:'JetBrains Mono',monospace; font-size:0.64rem; letter-spacing:1px; text-transform:uppercase; color:var(--accent-2); }
+  .ref-table td { color:var(--ink); }
+  .term-card { margin:1.1rem 0; padding:1rem 1.2rem; border:1px solid var(--rule); border-radius:3px; background:rgba(255,255,255,0.28); }
+  .term-card .term-name { font-family:'Source Serif 4',Georgia,serif; font-weight:700; font-style:italic; font-size:1.08rem; color:var(--accent); margin:0 0 0.5rem; }
+  .term-card .term-field { font-size:0.9rem; margin:0.35rem 0; color: var(--ink); }
+  .term-card .term-field b { font-family:'JetBrains Mono',monospace; font-size:0.63rem; letter-spacing:1px; text-transform:uppercase; color:var(--stamp); display:block; margin-bottom:0.1rem; font-style:normal; }
+  .letter-divider { font-family:'JetBrains Mono',monospace; font-size:1.3rem; font-weight:700; color:var(--accent); border-bottom:2px solid var(--ink); padding-bottom:0.3rem; margin:2.25rem 0 1rem; letter-spacing:1px; }
+  .mini-block { margin:1rem 0; border:1px solid var(--rule); border-radius:3px; overflow:hidden; }
+  .mini-head { background:rgba(63,92,74,0.08); padding:0.55rem 1rem; font-family:'JetBrains Mono',monospace; font-size:0.7rem; letter-spacing:1px; text-transform:uppercase; color:var(--accent-2); border-bottom:1px solid var(--rule); display:flex; justify-content:space-between; }
+  .mini-body { padding:0.85rem 1.1rem; background:rgba(255,255,255,0.22); font-size:0.92rem; }
+  .mini-body p { margin:0 0 0.4rem; }
+  .mini-body .mb-label { font-family:'JetBrains Mono',monospace; font-size:0.62rem; letter-spacing:1px; text-transform:uppercase; color:var(--stamp); margin:0.5rem 0 0.1rem; }
+  .mini-body .mb-label:first-child { margin-top:0; }
+  .stat-strip { display:flex; flex-wrap:wrap; gap:1.75rem; margin:1.25rem 0; padding:1rem 1.2rem; border:1px solid var(--ink); border-radius:3px; background:rgba(255,255,255,0.3); }
+  .stat-strip .stat { text-align:left; }
+  .stat-strip .stat .n { font-family:'JetBrains Mono',monospace; font-size:1.3rem; font-weight:700; color:var(--accent-2); display:block; }
+  .stat-strip .stat .l { font-family:'JetBrains Mono',monospace; font-size:0.6rem; letter-spacing:1px; text-transform:uppercase; color:var(--stamp); }
+  .closing-remarks { margin:2.5rem 0 0.5rem; padding:1.5rem 1.6rem; background:rgba(63,92,74,0.06); border:1px solid rgba(63,92,74,0.3); border-radius:3px; }
+  .closing-remarks .cr-tag { font-family:'JetBrains Mono',monospace; font-size:0.66rem; letter-spacing:2px; text-transform:uppercase; color:var(--accent-2); margin-bottom:0.75rem; }
+  .closing-remarks p { font-size:0.98rem; line-height:1.75; color:var(--ink); margin:0 0 0.75rem; }
+  .closing-remarks p:last-child { margin-bottom:0; }
+</style>
+</head>
+<body>
+
+  <div class="exit-strip">
+    <a href="blogs.html#ai">← Close Notebook</a>
+    <span class="vol-tag">Jaspa OS · Engineering Journal · Vol. I</span>
+  </div>
+
+  <div class="notebook-stage">
+    <div class="page">
+
+      <div class="masthead">
+        <div class="journal-name">Jaspa OS — Cognitive Platform</div>
+        <div class="journal-vol">Engineering Journal · Volume I · Appendices</div>
+      </div>
+
+      <div class="log-header">
+        <div class="log-number">Appendix B</div>
+        <h1 class="log-title">Architecture Decision Record (ADR) Index</h1>
+        <p class="log-kicker">Why the platform was designed this way.</p>
+      </div>
+
+
+      <div class="section">
+        <h2>Purpose</h2>
+        <p>Large software systems are defined not only by the code that is written, but also by the engineering decisions that shape their evolution. This appendix serves as a consolidated index of the principal Architecture Decision Records (ADRs) that guided the development of Version 1.</p>
+        <p class="drop-line">Unlike source code, which explains how a system works, an ADR explains why it was designed that way.</p>
+        <p>Rather than documenting implementation details, these records preserve the architectural intent behind the platform — preserving engineering intent, supporting future maintainers, reducing repeated architectural debates, and providing historical context for future versions.</p>
+      </div>
+
+
+<div class="section"><h2>ADR Index — Architecture Decision Summaries</h2>
+<div class="mini-block"><div class="mini-head"><span>ADR-001 — Capability-First Architecture</span><span>#003, #017, #036</span></div><div class="mini-body">
+<div class="mb-label">Decision</div><p>The platform shall expose capabilities rather than provider-specific implementations.</p>
+<div class="mb-label">Rationale</div><p>Capabilities remain stable while providers may evolve independently.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>ADR-002 — Capability Registry</span><span>#004</span></div><div class="mini-body">
+<div class="mb-label">Decision</div><p>Maintain a centralized registry of all available capabilities.</p>
+<div class="mb-label">Rationale</div><p>A registry enables lifecycle management, validation, and extensibility.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>ADR-003 — Execution Engine</span><span>#005</span></div><div class="mini-body">
+<div class="mb-label">Decision</div><p>Separate execution orchestration from capability implementation.</p>
+<div class="mb-label">Rationale</div><p>Central orchestration improves scalability and maintainability.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>ADR-004 — Execution DAG</span><span>#006</span></div><div class="mini-body">
+<div class="mb-label">Decision</div><p>Represent execution plans as Directed Acyclic Graphs.</p>
+<div class="mb-label">Rationale</div><p>DAGs support parallel execution while preventing cyclic dependencies.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>ADR-005 — Reflection Layer</span><span>#007</span></div><div class="mini-body">
+<div class="mb-label">Decision</div><p>Every completed execution may be evaluated before final delivery.</p>
+<div class="mb-label">Rationale</div><p>Reflection improves consistency, quality, and confidence.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>ADR-006 — Personality Layer</span><span>#008</span></div><div class="mini-body">
+<div class="mb-label">Decision</div><p>Separate behavioural identity from execution logic.</p>
+<div class="mb-label">Rationale</div><p>Maintains consistency without affecting cognitive execution.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>ADR-007 — Knowledge Engine</span><span>#009</span></div><div class="mini-body">
+<div class="mb-label">Decision</div><p>Knowledge management shall exist as an independent subsystem.</p>
+<div class="mb-label">Rationale</div><p>Decoupling acquisition from execution simplifies expansion.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>ADR-008 — Canonical Data Model</span><span>#010</span></div><div class="mini-body">
+<div class="mb-label">Decision</div><p>All providers communicate using a common internal representation.</p>
+<div class="mb-label">Rationale</div><p>Translation occurs only at system boundaries.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>ADR-009 — Provider Abstraction</span><span>#011, #018</span></div><div class="mini-body">
+<div class="mb-label">Decision</div><p>Providers shall implement standardized interfaces.</p>
+<div class="mb-label">Rationale</div><p>Supports provider replacement and interoperability.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>ADR-010 — Translation Layer</span><span>#012</span></div><div class="mini-body">
+<div class="mb-label">Decision</div><p>Provider-specific formats are translated into canonical representations.</p>
+<div class="mb-label">Rationale</div><p>Internal architecture remains provider-neutral.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>ADR-011 — Vertical Slice Validation</span><span>#013</span></div><div class="mini-body">
+<div class="mb-label">Decision</div><p>Validate architecture through complete end-to-end implementations before expanding functionality.</p>
+<div class="mb-label">Rationale</div><p>Early architectural validation reduces long-term redesign.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>ADR-012 — Reference Provider Pattern</span><span>#014</span></div><div class="mini-body">
+<div class="mb-label">Decision</div><p>Create a reference implementation demonstrating provider standards.</p>
+<div class="mb-label">Rationale</div><p>Improves consistency for future provider development.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>ADR-013 — Knowledge Fusion</span><span>#015</span></div><div class="mini-body">
+<div class="mb-label">Decision</div><p>Merge knowledge from multiple providers into unified representations.</p>
+<div class="mb-label">Rationale</div><p>Improves completeness while reducing duplication.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>ADR-014 — Trust Framework</span><span>#016</span></div><div class="mini-body">
+<div class="mb-label">Decision</div><p>Trust shall be treated as architectural infrastructure.</p>
+<div class="mb-label">Rationale</div><p>Confidence must be engineered rather than assumed.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>ADR-015 — Extensibility Framework</span><span>#017</span></div><div class="mini-body">
+<div class="mb-label">Decision</div><p>Kernel functionality shall expand through standardized extension mechanisms.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>ADR-016 — Provider SDK</span><span>#018</span></div><div class="mini-body">
+<div class="mb-label">Decision</div><p>Provider development shall follow standardized engineering interfaces.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>ADR-017 — Acceptance Test Framework</span><span>#019</span></div><div class="mini-body">
+<div class="mb-label">Decision</div><p>Capabilities require architectural acceptance testing before release.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>ADR-018 — Observability</span><span>#020</span></div><div class="mini-body">
+<div class="mb-label">Decision</div><p>Operational behaviour shall be observable through metrics, logs, and traces.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>ADR-019 — Telemetry</span><span>#021</span></div><div class="mini-body">
+<div class="mb-label">Decision</div><p>Operational metrics shall be collected continuously.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>ADR-020 — Self-Diagnostics</span><span>#022</span></div><div class="mini-body">
+<div class="mb-label">Decision</div><p>The platform shall evaluate its own operational health.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>ADR-021 — Provider Lifecycle</span><span>#023</span></div><div class="mini-body">
+<div class="mb-label">Decision</div><p>Providers follow a standardized lifecycle from installation through retirement.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>ADR-022 — Version Compatibility</span><span>#024</span></div><div class="mini-body">
+<div class="mb-label">Decision</div><p>Compatibility requirements must be explicitly declared.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>ADR-023 — Failure Isolation</span><span>#025</span></div><div class="mini-body">
+<div class="mb-label">Decision</div><p>Failures should remain localized and recoverable.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>ADR-024 — Capability Health Monitoring</span><span>#026</span></div><div class="mini-body">
+<div class="mb-label">Decision</div><p>Capabilities shall expose measurable operational health.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>ADR-025 — Production Deployment Model</span><span>#027</span></div><div class="mini-body">
+<div class="mb-label">Decision</div><p>Deployment architecture shall remain independent of execution logic.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>ADR-026 — Distributed Planning</span><span>#028</span></div><div class="mini-body">
+<div class="mb-label">Decision</div><p>Planning responsibilities may be distributed across specialized components.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>ADR-027 — Security Model</span><span>#029</span></div><div class="mini-body">
+<div class="mb-label">Decision</div><p>Security shall be embedded into platform architecture rather than added later.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>ADR-028 — Human Oversight</span><span>#030</span></div><div class="mini-body">
+<div class="mb-label">Decision</div><p>Critical decisions remain subject to human governance.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>ADR-029 — Engineering Governance</span><span>#031</span></div><div class="mini-body">
+<div class="mb-label">Decision</div><p>Architecture evolves through documented engineering discipline.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>ADR-030 — Engineering Restraint</span><span>#032</span></div><div class="mini-body">
+<div class="mb-label">Decision</div><p>Features may be intentionally postponed to preserve architectural integrity.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>ADR-031 — Learning Providers</span><span>#033</span></div><div class="mini-body">
+<div class="mb-label">Decision</div><p>Provider adaptation must remain observable, governed, and reversible.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>ADR-032 — Provider Marketplace</span><span>#034</span></div><div class="mini-body">
+<div class="mb-label">Decision</div><p>Providers shall become independently distributable platform extensions.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>ADR-033 — Multi-Agent Collaboration</span><span>#035</span></div><div class="mini-body">
+<div class="mb-label">Decision</div><p>Specialized agents collaborate through shared context and coordinated execution.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>ADR-034 — Capability Layer Architecture</span><span>#036</span></div><div class="mini-body">
+<div class="mb-label">Decision</div><p>Capabilities become the primary architectural abstraction governing provider selection and execution.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>ADR-035 — Architecture Before Intelligence</span><span>#037</span></div><div class="mini-body">
+<div class="mb-label">Decision</div><p>Long-term engineering success depends more upon architecture than implementation-specific intelligence.</p>
+</div></div>
+</div>
+      <div class="section">
+        <h3>ADR Dependency Map</h3>
+        <div class="concept-block"><span class="node">ADR-001 Capability-First Architecture</span>
+        <span class="arrow">↓</span>
+<span class="node">ADR-002 Capability Registry · ADR-009 Provider Abstraction</span>
+        <span class="arrow">↓</span>
+<span class="node">ADR-003 Execution Engine</span>
+        <span class="arrow">↓</span>
+<span class="node">ADR-004 Execution DAG · ADR-005 Reflection Layer</span>
+        <span class="arrow">↓</span>
+<span class="node">ADR-007 Knowledge Engine</span>
+        <span class="arrow">↓</span>
+<span class="node">ADR-008 Canonical Model · ADR-014 Trust Framework</span>
+        <span class="arrow">↓</span>
+<span class="node">ADR-015 → ADR-034 Platform Evolution</span></div>
+      </div>
+
+      <div class="section">
+        <h2>Engineering Observations</h2>
+        <p>Several themes emerge when reviewing the complete collection of Architecture Decision Records. First, the majority of decisions favour abstraction over implementation — rather than committing to specific technologies, the architecture consistently introduces interfaces that isolate change.</p>
+        <p>Second, nearly every decision improves modularity; components are designed to evolve independently while maintaining clearly defined contracts. Third, the architecture repeatedly prioritizes long-term maintainability over short-term feature growth — many capabilities documented in later chapters were intentionally deferred until the underlying abstractions had matured.</p>
+        <p class="drop-line">Version 1 of Jaspa OS was not built through isolated implementation efforts, but through a sequence of deliberate engineering decisions that collectively shaped the platform's evolution.</p>
+      </div>
+
+
+      <div class="closing-remarks">
+        <div class="cr-tag">// Closing Remarks</div>
+        <p>Architecture Decision Records form the institutional memory of an engineering project. While source code captures what the system does, ADRs preserve why it was designed that way.</p>
+        <p>The decisions catalogued throughout this appendix provide a historical record of the architectural philosophy underlying Jaspa OS Version 1 and establish the foundation upon which future volumes — and future generations of the platform — can continue to build.</p>
+      </div>
+
+
+      <div class="page-stamp">
+        <span>Appendix B</span><span class="dot">·</span><span>Page 39 of 72</span><span class="dot">·</span><span>Version 1.0</span>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="turn-wrap">
+    <a href="appendix_a.html" class="turn-btn"><span class="flip-icon">←</span> Turn Page</a>
+    <a href="appendix_c.html" class="turn-btn">Turn Page <span class="flip-icon">→</span></a>
+    
+  </div>
+
+  <div class="bottom-close">
+    <a href="blogs.html#ai"><span class="close-icon">✕</span> Close Notebook</a>
+  </div>
+
+</body>
+</html>

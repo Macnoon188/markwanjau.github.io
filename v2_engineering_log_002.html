@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Engineering Log #002 — Lessons from Version 1 | Jaspa OS v2.0 Engineering Journal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,400;1,8..60,500&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#f3ecd9; --paper-edge:#e7dcc0; --ink:#23241f; --ink-soft:#4a4a3f; --ink-faint:#8a8672;
+    --rule:#c9bd9c; --accent:#8a3324; --accent-2:#3f5c4a; --accent-blue:#3a5f7d; --stamp:#6b6350;
+    --bar-fill:#3f5c4a; --bar-empty:#d8cead;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #1c1a15; }
+  body { font-family: 'Source Serif 4', Georgia, serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
+  .exit-strip { background: #14120e; border-bottom: 1px solid #2a271f; padding: 0.7rem 1.5rem; display: flex; justify-content: space-between; align-items: center; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 0.5px; }
+  .exit-strip a { color: #a8a290; text-decoration: none; transition: color 0.2s; }
+  .exit-strip a:hover { color: #f3ecd9; }
+  .exit-strip .vol-tag { color: #6b6350; text-transform: uppercase; letter-spacing: 2px; }
+  .notebook-stage { min-height: calc(100vh - 46px); display: flex; justify-content: center; padding: 3rem 1.25rem 2rem; background: radial-gradient(ellipse at 50% -10%, #2a2620 0%, transparent 60%), #1c1a15; }
+  .page { position: relative; width: 100%; max-width: 760px; background: var(--paper); box-shadow: 0 1px 0 rgba(255,255,255,0.4) inset, 0 30px 60px -20px rgba(0,0,0,0.6), 0 0 0 1px var(--paper-edge); border-radius: 2px; padding: 3.5rem 3.25rem 2.75rem; }
+  .page::before { content: ''; position: absolute; inset: 0; background-image: repeating-linear-gradient(180deg, transparent 0px, transparent 31px, rgba(140,130,95,0.07) 32px); pointer-events: none; border-radius: 2px; }
+  .page::after { content: ''; position: absolute; top: 0; bottom: 0; left: 2.25rem; width: 1px; background: rgba(176,72,63,0.28); pointer-events: none; }
+  .page > * { position: relative; z-index: 1; }
+  @media (max-width: 640px) { .page { padding: 2.5rem 1.5rem 2rem; } .page::after { left: 1.1rem; } }
+  .masthead { text-align: center; padding-bottom: 1.5rem; margin-bottom: 2.25rem; border-bottom: 1px solid var(--rule); }
+  .masthead .journal-name { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 3px; text-transform: uppercase; color: var(--stamp); }
+  .masthead .journal-vol { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 2px; color: var(--ink-faint); margin-top: 0.3rem; }
+  .log-header { margin-bottom: 1.75rem; }
+  .log-number { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); font-weight: 700; margin-bottom: 0.4rem; }
+  .log-title { font-family: 'Source Serif 4', Georgia, serif; font-weight: 600; font-size: 1.9rem; line-height: 1.2; color: var(--ink); margin: 0 0 0.6rem; }
+  .log-kicker { font-family: 'Source Serif 4', Georgia, serif; font-style: italic; font-size: 1rem; color: var(--accent-2); margin-bottom: 0; }
+  .field-table { margin-top: 1.75rem; border-top: 1px dashed var(--rule); }
+  .field-row { display: flex; gap: 1.25rem; padding: 0.65rem 0; border-bottom: 1px dashed var(--rule); }
+  .field-label { flex: 0 0 150px; font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; letter-spacing: 1.5px; text-transform: uppercase; color: var(--stamp); padding-top: 0.15rem; }
+  .field-value { flex: 1; font-size: 0.98rem; color: var(--ink-soft); line-height: 1.6; }
+  @media (max-width: 640px) { .field-row { flex-direction: column; gap: 0.2rem; } .field-label { flex: none; } }
+  .section { margin: 2.5rem 0; }
+  .section h2 { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; letter-spacing: 2px; text-transform: uppercase; color: var(--accent-2); font-weight: 700; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--rule); }
+  .section h3 { font-family: 'Source Serif 4', Georgia, serif; font-style: italic; font-weight: 600; font-size: 1.15rem; color: var(--ink); margin: 1.5rem 0 0.75rem; }
+  .section p { font-size: 1.03rem; line-height: 1.85; color: var(--ink); margin: 0 0 1rem; }
+  .drop-line { font-style: italic; color: var(--accent); font-weight: 600; border-left: 3px solid var(--accent); padding-left: 1rem; margin: 1.5rem 0; }
+  ul.plain-list { margin: 0 0 1rem; padding-left: 1.3rem; }
+  ul.plain-list li { font-size: 1rem; line-height: 1.75; color: var(--ink); margin-bottom: 0.4rem; }
+  .concept-block { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; line-height: 1.75; color: var(--ink-soft); background: rgba(176,72,63,0.05); border: 1px dashed var(--rule); padding: 1.4rem 1rem; margin: 1.5rem 0; text-align: center; white-space: pre; overflow-x: auto; }
+  .concept-block .arrow { color: var(--accent); font-weight: 700; }
+  .concept-block .node { color: var(--ink); font-weight: 600; }
+  .principle-plaque { margin: 1.5rem 0; border: 1px solid var(--ink); border-radius: 3px; padding: 1.25rem 1.5rem; background: rgba(255,255,255,0.3); text-align: center; }
+  .principle-plaque .pl-tag { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 2px; text-transform: uppercase; color: var(--stamp); margin-bottom: 0.6rem; }
+  .principle-plaque .pl-title { font-family: 'Source Serif 4', Georgia, serif; font-weight: 700; font-style: italic; font-size: 1.2rem; color: var(--accent); margin: 0; }
+  .adr-block { margin: 1.5rem 0; border: 1px solid var(--rule); border-radius: 3px; overflow: hidden; }
+  .adr-header { background: rgba(176,72,63,0.08); padding: 0.6rem 1.1rem; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 1px; text-transform: uppercase; color: var(--accent); border-bottom: 1px solid var(--rule); display: flex; justify-content: space-between; }
+  .adr-body { padding: 1.1rem 1.4rem; background: rgba(255,255,255,0.25); }
+  .adr-body h4 { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 1px; text-transform: uppercase; color: var(--accent-2); margin: 0.9rem 0 0.4rem; }
+  .adr-body h4:first-child { margin-top: 0; }
+  .adr-body p { font-size: 0.95rem; margin: 0 0 0.5rem; }
+  .marginal-note { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--stamp); letter-spacing: 0.5px; text-transform: uppercase; margin: 0.4rem 0 1.5rem; padding-left: 0.9rem; border-left: 2px solid var(--rule); }
+  .lessons { list-style: none; padding: 0; margin: 0.5rem 0 0; }
+  .lessons li { position: relative; padding: 0.55rem 0 0.55rem 1.6rem; font-size: 0.98rem; line-height: 1.65; color: var(--ink); border-bottom: 1px dotted var(--rule); }
+  .lessons li:last-child { border-bottom: none; }
+  .lessons li::before { content: '—'; position: absolute; left: 0; color: var(--accent); font-weight: 700; }
+  .snapshot-box { margin: 1.5rem 0; border: 1px solid var(--ink); border-radius: 3px; padding: 1.4rem 1.6rem; background: rgba(255,255,255,0.3); }
+  .snapshot-box .snap-title { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 2px; text-transform: uppercase; color: var(--ink); font-weight: 700; margin-bottom: 1rem; padding-bottom: 0.6rem; border-bottom: 1px dashed var(--rule); }
+  .snap-row { display: flex; gap: 1.25rem; padding: 0.4rem 0; font-size: 0.92rem; }
+  .snap-row .snap-label { flex: 0 0 150px; font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; letter-spacing: 1px; text-transform: uppercase; color: var(--stamp); padding-top: 0.1rem; }
+  .snap-row .snap-value { flex: 1; color: var(--ink); }
+  .snap-checks { list-style: none; padding: 0; margin: 0; }
+  .snap-checks li { font-size: 0.92rem; color: var(--ink); padding: 0.25rem 0; }
+  .snap-checks li::before { content: '✓ '; color: var(--accent-2); font-weight: 700; }
+  .snap-stats { display: flex; gap: 2rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--rule); flex-wrap: wrap; }
+  .snap-stat { text-align: left; }
+  .snap-stat .stat-num { font-family: 'JetBrains Mono', monospace; font-size: 1.4rem; font-weight: 700; color: var(--accent-2); display: block; }
+  .snap-stat .stat-label { font-family: 'JetBrains Mono', monospace; font-size: 0.64rem; letter-spacing: 1px; text-transform: uppercase; color: var(--stamp); }
+  .state-panel { margin-top: 3rem; padding-top: 2rem; border-top: 2px solid var(--ink); }
+  .state-panel .state-title { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; letter-spacing: 3px; text-transform: uppercase; color: var(--ink); font-weight: 700; margin-bottom: 0.25rem; }
+  .state-panel .state-sub { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--stamp); margin-bottom: 1.5rem; }
+  .gauge-row { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 0.55rem 0; }
+  .gauge-label { font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; color: var(--ink-soft); flex: 0 0 160px; }
+  .gauge-bar { flex: 1; font-family: 'JetBrains Mono', monospace; font-size: 0.95rem; letter-spacing: 1px; text-align: right; }
+  .gauge-bar .fill { color: var(--bar-fill); }
+  .gauge-bar .empty { color: var(--bar-empty); }
+  .gauge-pct { flex: 0 0 42px; text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--stamp); }
+  @media (max-width: 640px) { .gauge-row { flex-wrap: wrap; } .gauge-label { flex: 1 1 100%; } .gauge-pct { display:none; } }
+  .next-question { margin: 2.5rem 0 0.5rem; padding: 1.5rem 1.6rem; background: rgba(63,92,74,0.06); border: 1px solid rgba(63,92,74,0.3); border-radius: 3px; }
+  .next-question .nq-tag { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 2px; text-transform: uppercase; color: var(--accent-2); margin-bottom: 0.75rem; }
+  .next-question p { font-size: 0.98rem; line-height: 1.75; color: var(--ink); margin: 0 0 0.75rem; }
+  .next-question p:last-child { margin-bottom: 0; }
+  .page-stamp { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--rule); display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem 1.4rem; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 1px; text-transform: uppercase; color: var(--stamp); }
+  .page-stamp .dot { color: var(--rule); }
+  .turn-wrap { max-width: 760px; width: 100%; display: flex; justify-content: space-between; margin: 1.25rem auto 0; padding: 0 0.25rem; }
+  .turn-btn { display: inline-flex; align-items: center; gap: 0.55rem; background: #14120e; border: 1px solid #3a3628; color: #e6dfc7; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; letter-spacing: 1.5px; text-transform: uppercase; text-decoration: none; padding: 0.7rem 1.3rem; border-radius: 3px; transition: background 0.2s, border-color 0.2s, transform 0.15s; }
+  .turn-btn:hover { background: #221f18; border-color: var(--accent); transform: translateX(3px); }
+  .turn-btn .flip-icon { font-size: 1rem; transform: translateY(-1px); }
+  .turn-btn.disabled { opacity: 0.35; pointer-events: none; }
+  .bottom-close { max-width: 760px; margin: 1.75rem auto 0; padding: 0 0.25rem; text-align: center; }
+  .bottom-close a { display: inline-flex; align-items: center; gap: 0.5rem; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 1.5px; text-transform: uppercase; color: #a8a290; text-decoration: none; padding: 0.6rem 0; transition: color 0.2s; }
+  .bottom-close a:hover { color: #f3ecd9; }
+  .bottom-close .close-icon { font-size: 0.85rem; }
+
+  .ref-table { width:100%; border-collapse:collapse; margin:1.25rem 0; font-size:0.88rem; }
+  .ref-table th, .ref-table td { border:1px solid var(--rule); padding:0.5rem 0.7rem; text-align:left; vertical-align:top; }
+  .ref-table th { background:rgba(176,72,63,0.08); font-family:'JetBrains Mono',monospace; font-size:0.64rem; letter-spacing:1px; text-transform:uppercase; color:var(--accent-2); }
+  .ref-table td { color:var(--ink); }
+  .term-card { margin:1.1rem 0; padding:1rem 1.2rem; border:1px solid var(--rule); border-radius:3px; background:rgba(255,255,255,0.28); }
+  .term-card .term-name { font-family:'Source Serif 4',Georgia,serif; font-weight:700; font-style:italic; font-size:1.08rem; color:var(--accent); margin:0 0 0.5rem; }
+  .term-card .term-field { font-size:0.9rem; margin:0.35rem 0; color: var(--ink); }
+  .term-card .term-field b { font-family:'JetBrains Mono',monospace; font-size:0.63rem; letter-spacing:1px; text-transform:uppercase; color:var(--stamp); display:block; margin-bottom:0.1rem; font-style:normal; }
+  .letter-divider { font-family:'JetBrains Mono',monospace; font-size:1.3rem; font-weight:700; color:var(--accent); border-bottom:2px solid var(--ink); padding-bottom:0.3rem; margin:2.25rem 0 1rem; letter-spacing:1px; }
+  .mini-block { margin:1rem 0; border:1px solid var(--rule); border-radius:3px; overflow:hidden; }
+  .mini-head { background:rgba(63,92,74,0.08); padding:0.55rem 1rem; font-family:'JetBrains Mono',monospace; font-size:0.7rem; letter-spacing:1px; text-transform:uppercase; color:var(--accent-2); border-bottom:1px solid var(--rule); display:flex; justify-content:space-between; }
+  .mini-body { padding:0.85rem 1.1rem; background:rgba(255,255,255,0.22); font-size:0.92rem; }
+  .mini-body p { margin:0 0 0.4rem; }
+  .mini-body .mb-label { font-family:'JetBrains Mono',monospace; font-size:0.62rem; letter-spacing:1px; text-transform:uppercase; color:var(--stamp); margin:0.5rem 0 0.1rem; }
+  .mini-body .mb-label:first-child { margin-top:0; }
+  .stat-strip { display:flex; flex-wrap:wrap; gap:1.75rem; margin:1.25rem 0; padding:1rem 1.2rem; border:1px solid var(--ink); border-radius:3px; background:rgba(255,255,255,0.3); }
+  .stat-strip .stat { text-align:left; }
+  .stat-strip .stat .n { font-family:'JetBrains Mono',monospace; font-size:1.3rem; font-weight:700; color:var(--accent-2); display:block; }
+  .stat-strip .stat .l { font-family:'JetBrains Mono',monospace; font-size:0.6rem; letter-spacing:1px; text-transform:uppercase; color:var(--stamp); }
+  .closing-remarks { margin:2.5rem 0 0.5rem; padding:1.5rem 1.6rem; background:rgba(63,92,74,0.06); border:1px solid rgba(63,92,74,0.3); border-radius:3px; }
+  .closing-remarks .cr-tag { font-family:'JetBrains Mono',monospace; font-size:0.66rem; letter-spacing:2px; text-transform:uppercase; color:var(--accent-2); margin-bottom:0.75rem; }
+  .closing-remarks p { font-size:0.98rem; line-height:1.75; color:var(--ink); margin:0 0 0.75rem; }
+  .closing-remarks p:last-child { margin-bottom:0; }
+  .phase-block { margin:1.5rem 0; border:1px solid var(--rule); border-radius:3px; overflow:hidden; }
+  .phase-head { background:rgba(176,72,63,0.08); padding:0.65rem 1.1rem; font-family:'JetBrains Mono',monospace; font-size:0.72rem; letter-spacing:1px; text-transform:uppercase; color:var(--accent); border-bottom:1px solid var(--rule); display:flex; justify-content:space-between; }
+  .phase-body { padding:1rem 1.3rem; background:rgba(255,255,255,0.25); }
+  .phase-body h4 { font-family:'JetBrains Mono',monospace; font-size:0.68rem; letter-spacing:1px; text-transform:uppercase; color:var(--accent-2); margin:0.8rem 0 0.35rem; }
+  .phase-body h4:first-child { margin-top:0; }
+  .phase-body p { font-size:0.92rem; margin:0 0 0.5rem; }
+
+  .code-block{font-family:'JetBrains Mono',monospace;font-size:.78rem;line-height:1.7;color:var(--ink);background:rgba(63,92,74,0.07);border-left:3px solid var(--accent-2);padding:1rem 1.2rem;margin:1.25rem 0;white-space:pre;overflow-x:auto}
+  .concept-block{display:flex;justify-content:center;text-align:left}
+  .concept-block .node{display:block;text-align:left;font-weight:500}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:1.25rem 0}
+  .two-col .col{border:1px solid var(--rule);border-radius:3px;padding:.9rem 1.1rem;background:rgba(255,255,255,0.28)}
+  .two-col .col h4{font-family:'JetBrains Mono',monospace;font-size:.68rem;letter-spacing:1px;text-transform:uppercase;color:var(--accent-2);margin:0 0 .5rem}
+  .two-col .col ul{margin:0;padding-left:1.1rem}
+  .goal{margin:.9rem 0}.goal b{font-family:'JetBrains Mono',monospace;font-size:.74rem;letter-spacing:1px;text-transform:uppercase;color:var(--accent);display:block}
+  .section .obs{font-size:1rem}
+  @media(max-width:640px){.two-col{grid-template-columns:1fr}}
+  .exit-strip{position:relative}
+  .jump-nav{position:relative}
+  .jump-toggle{background:none;border:none;color:#a8a290;font-family:'JetBrains Mono',monospace;font-size:0.72rem;letter-spacing:0.5px;cursor:pointer;padding:0;transition:color .2s}
+  .jump-toggle:hover,.jump-toggle.open{color:#f3ecd9}
+  .jump-menu{display:none;position:absolute;top:calc(100% + 10px);left:50%;transform:translateX(-50%);background:#1c1a15;border:1px solid #3a3628;border-radius:6px;padding:.5rem 0;min-width:320px;max-height:70vh;overflow-y:auto;box-shadow:0 20px 40px -10px rgba(0,0,0,.7);z-index:50}
+  .jump-menu.open{display:block}
+  .jump-part{font-family:'JetBrains Mono',monospace;font-size:.62rem;letter-spacing:1.5px;text-transform:uppercase;color:#6b6350;padding:.6rem 1.1rem .3rem;border-top:1px solid #2a271f}
+  .jump-part:first-child{border-top:none}
+  .jump-menu a,.jump-menu span.soon{display:block;padding:.4rem 1.1rem;font-family:'JetBrains Mono',monospace;font-size:.78rem;color:#d8d2bc;text-decoration:none}
+  .jump-menu a:hover{background:#262319;color:#f3ecd9}
+  .jump-menu a.current{color:#b0483f;font-weight:700}
+  .jump-menu span.soon{color:#6b6350}
+  .jump-menu a.toc-link{border-top:1px solid #2a271f;margin-top:.3rem;padding-top:.6rem;color:#8a8672}
+  @media(max-width:640px){.jump-menu{min-width:260px}.exit-strip .vol-tag{display:none}}
+  .toc-part{margin:2rem 0}
+  .toc-part-title{font-family:'JetBrains Mono',monospace;font-size:.78rem;letter-spacing:2px;text-transform:uppercase;color:var(--accent-2);font-weight:700;padding-bottom:.5rem;border-bottom:1px solid var(--rule);margin-bottom:.5rem}
+  .toc-entry{display:flex;align-items:baseline;gap:.8rem;padding:.55rem 0;border-bottom:1px dotted var(--rule)}
+  .toc-num{flex:0 0 3.2rem;font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--accent);font-weight:700}
+  .toc-entry .title{flex:0 1 auto;font-size:1rem}
+  .toc-entry a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--accent)}
+  .toc-entry a:hover{color:var(--accent)}
+  .toc-dots{flex:1;border-bottom:1px dotted var(--rule);transform:translateY(-4px)}
+  .status-tag{font-family:'JetBrains Mono',monospace;font-size:.62rem;letter-spacing:1px;text-transform:uppercase;color:var(--accent-2)}
+  .toc-entry.pending .title,.toc-entry.pending .toc-num{color:var(--ink-faint)}
+  .toc-entry.pending .status-tag{color:var(--ink-faint)}
+</style>
+</head>
+<body>
+  <div class="exit-strip">
+    <a href="projects.html#ai-cognitive">← Close Notebook</a>
+    <div class="jump-nav">
+      <button class="jump-toggle" onclick="toggleJumpMenu(this)">📖 Jump to Page ▾</button>
+      <div class="jump-menu" id="jumpMenu">
+        <div class="jump-part">Volume II — Front Matter</div>
+        <a href="v2_journal_frontmatter.html">Cover &amp; Table of Contents</a>
+        <div class="jump-part">Part I — From Cognitive Platform to Cognitive OS</div>
+        <a href="v2_engineering_log_001.html">#001 Why Jaspa Changed</a>
+        <a href="v2_engineering_log_002.html" class="current">#002 Lessons from Version 1</a>
+        <a href="v2_engineering_log_003.html">#003 The Capability Layer</a>
+        <a href="v2_engineering_log_004.html">#004 Evolution of the Architecture</a>
+        <div class="jump-part">Part II — Kernel Architecture</div>
+        <a href="v2_engineering_log_005.html">#005 Kernel Responsibilities</a>
+        <a href="v2_engineering_log_006.html">#006 Kernel Boot Sequence</a>
+        <a href="v2_engineering_log_007.html">#007 Configuration System</a>
+        <a href="notebook_volumes.html" class="toc-link">📚 All Volumes</a>
+        <a href="jaspa_os_journal_frontmatter.html" class="toc-link">📓 Volume I — Table of Contents</a>
+      </div>
+    </div>
+    <span class="vol-tag">Jaspa OS · Engineering Journal · Vol. II</span>
+  </div>
+  <div class="notebook-stage">
+    <div class="page">
+      <div class="masthead">
+        <div class="journal-name">Jaspa OS v2.0 — Cognitive Operating System</div>
+        <div class="journal-vol">Engineering Journal · Volume II</div>
+      </div>
+      <div class="log-header">
+        <div class="log-number">Engineering Log #002 · Chapter 2</div>
+        <h1 class="log-title">Lessons from Version 1</h1>
+        <p class="log-kicker">Every successful engineering project leaves behind more than source code — it leaves behind engineering lessons.</p>
+        <div class="field-table">
+          <div class="field-row"><div class="field-label">Date</div><div class="field-value">20 July 2026</div></div>
+          <div class="field-row"><div class="field-label">Part</div><div class="field-value">Part I — From Cognitive Platform to Cognitive Operating System</div></div>
+          <div class="field-row"><div class="field-label">Objective</div><div class="field-value">Document the lessons of Version 1 and how they shaped Jaspa's evolution into a provider-agnostic cognitive operating system.</div></div>
+        </div>
+      </div>
+      <div class="section">
+        <h2>Abstract</h2>
+        <p>Every successful engineering project leaves behind more than source code—it leaves behind engineering lessons.</p>        <p>Version 1 of Jaspa was never intended to be a finished product. Instead, it served as a proof that cognition could be engineered through disciplined architecture rather than through isolated artificial intelligence models.</p>        <p>During the development of Version 1, numerous assumptions were validated, others were challenged, and several architectural decisions proved significantly more important than originally anticipated.</p>        <p class="drop-line">Rather than replacing Version 1, Version 2 builds directly upon its architectural successes while addressing the limitations discovered through practical implementation.</p>        <p>This chapter documents those lessons and explains how they influenced the evolution of Jaspa into a provider-agnostic cognitive operating system.</p>
+      </div>
+      <div class="section">
+        <h2>2.1 Building Before Knowing</h2>
+        <p>One of the earliest realizations during development was that software architecture rarely survives contact with reality unchanged.</p>        <p>Version 1 began with a relatively straightforward objective: <em>Build a cognitive platform capable of reasoning through capabilities.</em> As implementation progressed, new requirements continuously emerged.</p><ul class="plain-list"><li>Initially, the project focused almost entirely on reasoning.</li><li>Later, planning became necessary.</li><li>Knowledge management followed.</li><li>Reflection became essential.</li><li>Trust evaluation appeared.</li><li>Provider abstraction became unavoidable.</li><li>Eventually, orchestration became the dominant concern.</li></ul>        <p>This progression demonstrates an important engineering principle:</p><div class="principle-plaque"><div class="pl-tag">Engineering Principle</div><p class="pl-title">Architecture should enable change rather than attempt to predict it.</p></div>
+      </div>
+      <div class="section">
+        <h2>2.2 Capabilities Were the Correct Abstraction</h2>
+        <p>One of the strongest architectural decisions made during Version 1 was separating what the platform could do from how it performed those actions.</p>        <p>Instead of creating components such as:</p><div class="two-col"><div class="col"><h4>Instead of components such as</h4><ul><li>Gemini Module</li><li>Groq Module</li><li>Ollama Module</li><li>Translator Module</li></ul></div><div class="col"><h4>Jaspa introduced</h4><ul><li>Reasoning</li><li>Planning</li><li>Summarization</li><li>Translation</li><li>Knowledge</li><li>Image Generation</li><li>Reflection</li></ul></div></div>        <p>Capabilities became permanent architectural concepts. Implementations became replaceable.</p><div class="concept-block"><span class="node">                 Capability
+                     │
+         ┌───────────┴───────────┐
+         │                       │
+    Provider A              Provider B
+         │                       │
+         └───────────┬───────────┘
+                     ▼
+              Unified Capability</span></div>        <p>This abstraction survived every architectural revision introduced after Version 1.</p>
+      </div>
+      <div class="section">
+        <h2>2.3 Deterministic Execution Matters</h2>
+        <p>Early experimentation demonstrated that unrestricted autonomous behaviour often produces inconsistent execution. To improve reliability, Version 1 introduced deterministic execution through the Execution Engine and Execution DAG.</p><div class="concept-block"><span class="node">Goal
+ │
+ ▼
+Planner
+ │
+ ▼
+Execution DAG
+ │
+ ▼
+Execution Engine
+ │
+ ▼
+Reflection
+ │
+ ▼
+Response</span></div>        <p>Rather than allowing arbitrary reasoning paths, every cognitive task followed an observable execution sequence. Benefits included:</p><ul class="plain-list"><li>Predictable behaviour</li><li>Easier debugging</li><li>Repeatable testing</li><li>Improved observability</li><li>Structured planning</li></ul>        <p>This architectural decision continues to underpin the execution model used in later versions.</p>
+      </div>
+      <div class="section">
+        <h2>2.4 Reflection Improved Quality</h2>
+        <p>Large language models frequently produce plausible but inconsistent outputs. Version 1 addressed this by introducing the Reflection Layer.</p>        <p>Instead of immediately returning responses:</p><div class="concept-block"><span class="node">Reasoning
+      │
+      ▼
+User</span></div>        <p>The architecture became:</p><div class="concept-block"><span class="node">Reasoning
+      │
+      ▼
+Reflection
+      │
+      ▼
+Confidence Evaluation
+      │
+      ▼
+Final Response</span></div>        <p>Reflection transformed cognition from simple generation into evaluated reasoning. Although later versions implement reflection differently, the concept itself remains foundational.</p>
+      </div>
+      <div class="section">
+        <h2>2.5 Knowledge Is Infrastructure</h2>
+        <p>One of the most significant architectural discoveries involved knowledge management. Originally, knowledge retrieval appeared to be a supporting feature. Practical implementation revealed the opposite.</p>        <p class="drop-line">Knowledge became infrastructure.</p><div class="concept-block"><span class="node">Knowledge Sources
+        │
+        ▼
+Knowledge Providers
+        │
+        ▼
+Translation Layer
+        │
+        ▼
+Knowledge Engine
+        │
+        ▼
+Capabilities</span></div>        <p>Separating knowledge from reasoning produced several advantages:</p><ul class="plain-list"><li>Independent evolution</li><li>Reusable datasets</li><li>Better validation</li><li>Provider independence</li><li>Improved testing</li></ul>        <p>This eventually led to the Canonical Data Model.</p>
+      </div>
+      <div class="section">
+        <h2>2.6 Provider Abstraction Was Essential</h2>
+        <p>During early implementation, provider-specific code began spreading throughout the platform. Every provider introduced:</p><ul class="plain-list"><li>Different request schemas</li><li>Different authentication</li><li>Different response formats</li><li>Different capabilities</li><li>Different error handling</li></ul>        <p>Without abstraction, maintenance complexity increased rapidly. The Provider Architecture solved this problem.</p><div class="concept-block"><span class="node">          Capability
+                │
+                ▼
+         Provider Interface
+        ┌───────┼────────┐
+        │       │        │
+    Gemini    Groq    Ollama</span></div>        <p>The platform communicates only with the interface. Providers become implementation details.</p>
+      </div>
+      <div class="section">
+        <h2>2.7 Trust Cannot Be Assumed</h2>
+        <p>Another lesson emerged from integrating multiple knowledge sources. Not all information possesses equal quality. Version 1 therefore introduced the Trust Framework.</p><div class="concept-block"><span class="node">Knowledge
+      │
+      ▼
+Validation
+      │
+      ▼
+Confidence
+      │
+      ▼
+Trust Score
+      │
+      ▼
+Execution</span></div>        <p>This framework established that cognition should consider confidence as part of execution rather than as an afterthought.</p>
+      </div>
+      <div class="section">
+        <h2>2.8 Testing Architecture Instead of Features</h2>
+        <p>Traditional software often validates individual functions. Version 1 instead introduced Acceptance Testing to validate architecture itself. Examples included:</p><ul class="plain-list"><li>Capability registration</li><li>Knowledge providers</li><li>Reflection</li><li>Execution DAG</li><li>Provider interfaces</li><li>Trust evaluation</li></ul>        <p>Testing architectural contracts rather than isolated implementations significantly improved long-term maintainability.</p>
+      </div>
+      <div class="section">
+        <h2>2.9 Engineering Restraint</h2>
+        <p>One of the most valuable lessons came from features that were intentionally postponed. Version 1 deliberately avoided implementing:</p><ul class="plain-list"><li>Multi-agent systems</li><li>Autonomous learning</li><li>Provider marketplaces</li><li>Distributed cognition</li><li>Dynamic provider routing</li><li>Digital content generation</li></ul>        <p>Rather than representing failures, these omissions reflected disciplined engineering. Stable foundations were prioritized over rapid feature expansion. This decision substantially reduced architectural debt.</p>
+      </div>
+      <div class="section">
+        <h2>2.10 Where Version 1 Reached Its Limits</h2>
+        <p>Despite its successes, Version 1 encountered several practical limitations.</p><table class="ref-table"><tr><th>Limitation</th><th>Consequence</th></tr><tr><td>Static provider selection</td><td>Limited flexibility</td></tr><tr><td>Manual configuration</td><td>Difficult scaling</td></tr><tr><td>Single-provider execution</td><td>Reduced resilience</td></tr><tr><td>No routing layer</td><td>Tight coupling</td></tr><tr><td>Limited runtime diagnostics</td><td>Slower troubleshooting</td></tr><tr><td>No distributed execution</td><td>Restricted deployment</td></tr><tr><td>No orchestration engine</td><td>Provider coordination unavailable</td></tr></table>        <p>These limitations were not design flaws. They reflected the evolving scope of the platform.</p>        <p class="drop-line">Addressing them became the primary objective of Version 2.</p>
+      </div>
+      <div class="section">
+        <h2>2.11 The Architectural Shift</h2>
+        <p>Version 1 asked: <em>How can we engineer cognition?</em></p>        <p>Version 2 asks: <em>How can we orchestrate cognition?</em></p>        <p>The difference appears subtle. Architecturally, it changes everything. Instead of optimizing a single cognitive engine, the platform now coordinates an ecosystem of cognitive engines.</p><div class="concept-block"><span class="node">                  User
+                    │
+                    ▼
+            Capability Layer
+                    │
+                    ▼
+             Provider Router
+        ┌──────────┼──────────┐
+        │          │          │
+     Gemini      Groq     OpenRouter
+        │          │          │
+        └──────────┼──────────┘
+                   ▼
+             Unified Result</span></div>        <p class="drop-line">The provider becomes infrastructure. The capability becomes the platform.</p>
+      </div>
+      <div class="section">
+        <h2>2.12 Engineering Principles That Endured</h2>
+        <p>Several architectural principles established during Version 1 continue to guide the development of Jaspa.</p><ul class="plain-list"><li>Architecture before implementation.</li><li>Capabilities before providers.</li><li>Explicit interfaces.</li><li>Knowledge as infrastructure.</li><li>Deterministic execution.</li><li>Observable systems.</li><li>Fail safely.</li><li>Replaceable implementations.</li><li>Incremental evolution.</li><li>Long-term maintainability over short-term convenience.</li></ul>        <p>These principles remain valid regardless of future technological changes.</p>
+      </div>
+      <div class="section">
+        <h2>Key Lessons Summary</h2>
+<table class="ref-table"><tr><th>Lesson</th><th>Architectural Impact</th></tr><tr><td>Capability-first design</td><td>Stable abstraction</td></tr><tr><td>Deterministic execution</td><td>Predictable behaviour</td></tr><tr><td>Reflection</td><td>Improved response quality</td></tr><tr><td>Knowledge infrastructure</td><td>Reusable cognition</td></tr><tr><td>Provider abstraction</td><td>Replaceable implementations</td></tr><tr><td>Trust framework</td><td>Reliable execution</td></tr><tr><td>Acceptance testing</td><td>Architectural validation</td></tr><tr><td>Engineering restraint</td><td>Reduced technical debt</td></tr></table>
+      </div>
+      <div class="section">
+        <h2>Referenced Chapters</h2>
+<table class="ref-table"><tr><th>Reference</th></tr><tr><td>Chapter 1 — Why Jaspa Changed</td></tr><tr><td>Chapter 3 — The Capability Layer</td></tr><tr><td>Chapter 4 — Evolution of the Architecture (V1 → V3)</td></tr><tr><td>Volume I, Engineering Logs #001–#037</td></tr></table>
+      </div>
+      <div class="section">
+        <h2>Engineering Observations</h2>
+        <p>Version 1 demonstrated that robust cognitive systems emerge not from increasingly complex models, but from increasingly disciplined architecture. Many of the abstractions introduced during its development—including capabilities, deterministic execution, reflection, provider interfaces, and trust evaluation—proved resilient enough to survive the platform's transition into an orchestration engine.</p>        <p>Equally important were the limitations that surfaced through practical use. Rather than viewing these as failures, they became catalysts for architectural evolution. The shift toward provider routing, dynamic orchestration, distributed execution, and self-healing systems did not invalidate Version 1; instead, it confirmed that the original abstractions were sufficiently strong to support an entirely new generation of capabilities.</p>
+      </div>
+      <div class="closing-remarks">
+        <div class="cr-tag">// Closing Remarks</div>
+        <p>Every engineering project reaches a point where its greatest contribution is no longer the software itself, but the lessons it provides for future iterations. Version 1 of Jaspa achieved precisely that milestone. It established a stable cognitive foundation, validated its architectural philosophy through implementation, and revealed the practical challenges of operating within a rapidly changing AI ecosystem.</p>
+        <p>Version 2 begins not by replacing those foundations, but by extending them. The lessons documented in this chapter therefore represent the bridge between a successful cognitive platform and the provider-agnostic cognitive operating system that Jaspa is becoming.</p>
+      </div>
+      <div class="page-stamp">
+        <span>Engineering Log #002</span><span class="dot">·</span><span>Page 2</span><span class="dot">·</span><span>Version 2.0</span>
+      </div>
+    </div>
+  </div>
+  <div class="turn-wrap">
+    <a href="v2_engineering_log_001.html" class="turn-btn"><span class="flip-icon">←</span> Turn Page</a>
+    <a href="v2_engineering_log_003.html" class="turn-btn">Turn Page <span class="flip-icon">→</span></a>
+  </div>
+  <div class="bottom-close">
+    <a href="projects.html#ai-cognitive"><span class="close-icon">✕</span> Close Notebook</a>
+  </div>
+<script>
+function toggleJumpMenu(btn){
+  var menu=document.getElementById('jumpMenu');
+  menu.classList.toggle('open');btn.classList.toggle('open');
+  document.addEventListener('click',function c(e){
+    if(!btn.contains(e.target)&&!menu.contains(e.target)){menu.classList.remove('open');btn.classList.remove('open');document.removeEventListener('click',c);}
+  });
+}
+</script>
+<script src="v2_nav.js"></script>
+</body>
+</html>

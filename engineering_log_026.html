@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Engineering Log #026 — Capability Health | Jaspa OS Engineering Journal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,400;1,8..60,500&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#f3ecd9; --paper-edge:#e7dcc0; --ink:#23241f; --ink-soft:#4a4a3f; --ink-faint:#8a8672;
+    --rule:#c9bd9c; --accent:#8a3324; --accent-2:#3f5c4a; --accent-blue:#3a5f7d; --stamp:#6b6350;
+    --bar-fill:#3f5c4a; --bar-empty:#d8cead;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #1c1a15; }
+  body { font-family: 'Source Serif 4', Georgia, serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
+  .exit-strip { background: #14120e; border-bottom: 1px solid #2a271f; padding: 0.7rem 1.5rem; display: flex; justify-content: space-between; align-items: center; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 0.5px; }
+  .exit-strip a { color: #a8a290; text-decoration: none; transition: color 0.2s; }
+  .exit-strip a:hover { color: #f3ecd9; }
+  .exit-strip .vol-tag { color: #6b6350; text-transform: uppercase; letter-spacing: 2px; }
+  .notebook-stage { min-height: calc(100vh - 46px); display: flex; justify-content: center; padding: 3rem 1.25rem 2rem; background: radial-gradient(ellipse at 50% -10%, #2a2620 0%, transparent 60%), #1c1a15; }
+  .page { position: relative; width: 100%; max-width: 760px; background: var(--paper); box-shadow: 0 1px 0 rgba(255,255,255,0.4) inset, 0 30px 60px -20px rgba(0,0,0,0.6), 0 0 0 1px var(--paper-edge); border-radius: 2px; padding: 3.5rem 3.25rem 2.75rem; }
+  .page::before { content: ''; position: absolute; inset: 0; background-image: repeating-linear-gradient(180deg, transparent 0px, transparent 31px, rgba(140,130,95,0.07) 32px); pointer-events: none; border-radius: 2px; }
+  .page::after { content: ''; position: absolute; top: 0; bottom: 0; left: 2.25rem; width: 1px; background: rgba(176,72,63,0.28); pointer-events: none; }
+  .page > * { position: relative; z-index: 1; }
+  @media (max-width: 640px) { .page { padding: 2.5rem 1.5rem 2rem; } .page::after { left: 1.1rem; } }
+  .masthead { text-align: center; padding-bottom: 1.5rem; margin-bottom: 2.25rem; border-bottom: 1px solid var(--rule); }
+  .masthead .journal-name { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 3px; text-transform: uppercase; color: var(--stamp); }
+  .masthead .journal-vol { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 2px; color: var(--ink-faint); margin-top: 0.3rem; }
+  .log-header { margin-bottom: 1.75rem; }
+  .log-number { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); font-weight: 700; margin-bottom: 0.4rem; }
+  .log-title { font-family: 'Source Serif 4', Georgia, serif; font-weight: 600; font-size: 1.9rem; line-height: 1.2; color: var(--ink); margin: 0 0 0.6rem; }
+  .log-kicker { font-family: 'Source Serif 4', Georgia, serif; font-style: italic; font-size: 1rem; color: var(--accent-2); margin-bottom: 0; }
+  .field-table { margin-top: 1.75rem; border-top: 1px dashed var(--rule); }
+  .field-row { display: flex; gap: 1.25rem; padding: 0.65rem 0; border-bottom: 1px dashed var(--rule); }
+  .field-label { flex: 0 0 150px; font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; letter-spacing: 1.5px; text-transform: uppercase; color: var(--stamp); padding-top: 0.15rem; }
+  .field-value { flex: 1; font-size: 0.98rem; color: var(--ink-soft); line-height: 1.6; }
+  @media (max-width: 640px) { .field-row { flex-direction: column; gap: 0.2rem; } .field-label { flex: none; } }
+  .section { margin: 2.5rem 0; }
+  .section h2 { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; letter-spacing: 2px; text-transform: uppercase; color: var(--accent-2); font-weight: 700; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--rule); }
+  .section h3 { font-family: 'Source Serif 4', Georgia, serif; font-style: italic; font-weight: 600; font-size: 1.15rem; color: var(--ink); margin: 1.5rem 0 0.75rem; }
+  .section p { font-size: 1.03rem; line-height: 1.85; color: var(--ink); margin: 0 0 1rem; }
+  .drop-line { font-style: italic; color: var(--accent); font-weight: 600; border-left: 3px solid var(--accent); padding-left: 1rem; margin: 1.5rem 0; }
+  ul.plain-list { margin: 0 0 1rem; padding-left: 1.3rem; }
+  ul.plain-list li { font-size: 1rem; line-height: 1.75; color: var(--ink); margin-bottom: 0.4rem; }
+  .concept-block { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; line-height: 1.75; color: var(--ink-soft); background: rgba(176,72,63,0.05); border: 1px dashed var(--rule); padding: 1.4rem 1rem; margin: 1.5rem 0; text-align: center; white-space: pre; overflow-x: auto; }
+  .concept-block .arrow { color: var(--accent); font-weight: 700; }
+  .concept-block .node { color: var(--ink); font-weight: 600; }
+  .metric-list { background: rgba(176,72,63,0.05); border: 1px dashed var(--rule); padding: 1.25rem 1.5rem; margin: 1.5rem 0; }
+  .metric-list .ml-title { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; letter-spacing: 2px; text-transform: uppercase; color: var(--stamp); text-align: center; margin-bottom: 0.9rem; }
+  .metric-list ul { list-style: none; padding: 0; margin: 0; columns: 2; column-gap: 2rem; }
+  .metric-list ul li { font-size: 0.92rem; color: var(--ink); padding: 0.3rem 0; break-inside: avoid; }
+  .metric-list ul li::before { content: '✓ '; color: var(--accent-2); }
+  @media (max-width: 640px) { .metric-list ul { columns: 1; } }
+  .principle-plaque { margin: 1.5rem 0; border: 1px solid var(--ink); border-radius: 3px; padding: 1.25rem 1.5rem; background: rgba(255,255,255,0.3); text-align: center; }
+  .principle-plaque .pl-tag { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 2px; text-transform: uppercase; color: var(--stamp); margin-bottom: 0.6rem; }
+  .principle-plaque .pl-title { font-family: 'Source Serif 4', Georgia, serif; font-weight: 700; font-style: italic; font-size: 1.2rem; color: var(--accent); margin: 0; }
+  .adr-block { margin: 1.5rem 0; border: 1px solid var(--rule); border-radius: 3px; overflow: hidden; }
+  .adr-header { background: rgba(176,72,63,0.08); padding: 0.6rem 1.1rem; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 1px; text-transform: uppercase; color: var(--accent); border-bottom: 1px solid var(--rule); display: flex; justify-content: space-between; }
+  .adr-body { padding: 1.1rem 1.4rem; background: rgba(255,255,255,0.25); }
+  .adr-body h4 { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 1px; text-transform: uppercase; color: var(--accent-2); margin: 0.9rem 0 0.4rem; }
+  .adr-body h4:first-child { margin-top: 0; }
+  .adr-body p { font-size: 0.95rem; margin: 0 0 0.5rem; }
+  .marginal-note { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--stamp); letter-spacing: 0.5px; text-transform: uppercase; margin: 0.4rem 0 1.5rem; padding-left: 0.9rem; border-left: 2px solid var(--rule); }
+  .lessons { list-style: none; padding: 0; margin: 0.5rem 0 0; }
+  .lessons li { position: relative; padding: 0.55rem 0 0.55rem 1.6rem; font-size: 0.98rem; line-height: 1.65; color: var(--ink); border-bottom: 1px dotted var(--rule); }
+  .lessons li:last-child { border-bottom: none; }
+  .lessons li::before { content: '—'; position: absolute; left: 0; color: var(--accent); font-weight: 700; }
+  .snapshot-box { margin: 1.5rem 0; border: 1px solid var(--ink); border-radius: 3px; padding: 1.4rem 1.6rem; background: rgba(255,255,255,0.3); }
+  .snapshot-box .snap-title { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 2px; text-transform: uppercase; color: var(--ink); font-weight: 700; margin-bottom: 1rem; padding-bottom: 0.6rem; border-bottom: 1px dashed var(--rule); }
+  .snap-row { display: flex; gap: 1.25rem; padding: 0.4rem 0; font-size: 0.92rem; }
+  .snap-row .snap-label { flex: 0 0 150px; font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; letter-spacing: 1px; text-transform: uppercase; color: var(--stamp); padding-top: 0.1rem; }
+  .snap-row .snap-value { flex: 1; color: var(--ink); }
+  .snap-checks { list-style: none; padding: 0; margin: 0; }
+  .snap-checks li { font-size: 0.92rem; color: var(--ink); padding: 0.25rem 0; }
+  .snap-checks li::before { content: '✓ '; color: var(--accent-2); font-weight: 700; }
+  .snap-stats { display: flex; gap: 2rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--rule); flex-wrap: wrap; }
+  .snap-stat { text-align: left; }
+  .snap-stat .stat-num { font-family: 'JetBrains Mono', monospace; font-size: 1.4rem; font-weight: 700; color: var(--accent-2); display: block; }
+  .snap-stat .stat-label { font-family: 'JetBrains Mono', monospace; font-size: 0.64rem; letter-spacing: 1px; text-transform: uppercase; color: var(--stamp); }
+  .state-panel { margin-top: 3rem; padding-top: 2rem; border-top: 2px solid var(--ink); }
+  .state-panel .state-title { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; letter-spacing: 3px; text-transform: uppercase; color: var(--ink); font-weight: 700; margin-bottom: 0.25rem; }
+  .state-panel .state-sub { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--stamp); margin-bottom: 1.5rem; }
+  .gauge-row { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 0.55rem 0; }
+  .gauge-label { font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; color: var(--ink-soft); flex: 0 0 160px; }
+  .gauge-bar { flex: 1; font-family: 'JetBrains Mono', monospace; font-size: 0.95rem; letter-spacing: 1px; text-align: right; }
+  .gauge-bar .fill { color: var(--bar-fill); }
+  .gauge-bar .empty { color: var(--bar-empty); }
+  .gauge-pct { flex: 0 0 42px; text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--stamp); }
+  @media (max-width: 640px) { .gauge-row { flex-wrap: wrap; } .gauge-label { flex: 1 1 100%; } .gauge-pct { display:none; } }
+  .next-question { margin: 2.5rem 0 0.5rem; padding: 1.5rem 1.6rem; background: rgba(63,92,74,0.06); border: 1px solid rgba(63,92,74,0.3); border-radius: 3px; }
+  .next-question .nq-tag { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 2px; text-transform: uppercase; color: var(--accent-2); margin-bottom: 0.75rem; }
+  .next-question p { font-size: 0.98rem; line-height: 1.75; color: var(--ink); margin: 0 0 0.75rem; }
+  .next-question p:last-child { margin-bottom: 0; }
+  .page-stamp { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--rule); display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem 1.4rem; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 1px; text-transform: uppercase; color: var(--stamp); }
+  .page-stamp .dot { color: var(--rule); }
+  .turn-wrap { max-width: 760px; width: 100%; display: flex; justify-content: space-between; margin: 1.25rem auto 0; padding: 0 0.25rem; }
+  .turn-btn { display: inline-flex; align-items: center; gap: 0.55rem; background: #14120e; border: 1px solid #3a3628; color: #e6dfc7; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; letter-spacing: 1.5px; text-transform: uppercase; text-decoration: none; padding: 0.7rem 1.3rem; border-radius: 3px; transition: background 0.2s, border-color 0.2s, transform 0.15s; }
+  .turn-btn:hover { background: #221f18; border-color: var(--accent); transform: translateX(3px); }
+  .turn-btn .flip-icon { font-size: 1rem; transform: translateY(-1px); }
+  .turn-btn.disabled { opacity: 0.35; pointer-events: none; }
+  .bottom-close { max-width: 760px; margin: 1.75rem auto 0; padding: 0 0.25rem; text-align: center; }
+  .bottom-close a { display: inline-flex; align-items: center; gap: 0.5rem; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 1.5px; text-transform: uppercase; color: #a8a290; text-decoration: none; padding: 0.6rem 0; transition: color 0.2s; }
+  .bottom-close a:hover { color: #f3ecd9; }
+  .bottom-close .close-icon { font-size: 0.85rem; }
+</style>
+</head>
+<body>
+
+  <div class="exit-strip">
+    <a href="blogs.html#ai">← Close Notebook</a>
+    <span class="vol-tag">Jaspa OS · Engineering Journal · Vol. I</span>
+  </div>
+
+  <div class="notebook-stage">
+    <div class="page">
+
+      <div class="masthead">
+        <div class="journal-name">Jaspa OS — Cognitive Platform</div>
+        <div class="journal-vol">Engineering Journal · Volume I · Part IV — Platform Governance</div>
+      </div>
+
+      <div class="log-header">
+        <div class="log-number">Engineering Log #026</div>
+        <h1 class="log-title">Capability Health</h1>
+        <p class="log-kicker">Trusting the ecosystem.</p>
+
+        <div class="field-table">
+          <div class="field-row">
+            <div class="field-label">Date</div>
+            <div class="field-value">5 July 2026</div>
+          </div>
+          <div class="field-row">
+            <div class="field-label">Objective</div>
+            <div class="field-value">Design a Capability Health framework that continuously evaluates the operational readiness of Knowledge Providers before they participate in cognitive execution. The objective was not whether a provider existed or was certified — it was to answer a more dynamic question: is this provider healthy enough to participate in reasoning right now?</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>The Engineering Problem</h2>
+        <p>Failure Isolation fundamentally changed the platform's approach to resilience. The architecture could now tolerate provider failures without compromising the integrity of the Cognitive Core. That milestone answered an important operational question: what happens when a provider fails during execution?</p>
+        <p>It did not answer another equally important question:</p>
+        <p class="drop-line">Could that failure have been anticipated before execution even began?</p>
+        <p>A provider responds normally but with increasing latency. Another returns valid KnowledgeObjects while its trust metadata becomes progressively incomplete. A third remains technically available but consistently fails certification health checks after recent updates.</p>
+        <p>The Capability Registry would still discover these providers. The Planner would still consider them. Execution would continue exactly as designed. Architecturally, however, something had changed.</p>
+        <p class="drop-line">Availability no longer implied readiness.</p>
+      </div>
+
+      <div class="section">
+        <h2>Engineering Commentary</h2>
+        <p>Certification validated implementation quality. Acceptance Tests verified expected behaviour. Version compatibility ensured continued architectural alignment. These evaluations shared an important characteristic — they were largely static. Once completed, they described what was true at a particular point in time.</p>
+        <p>Operational environments are rarely static. Networks fluctuate. External services degrade. Indexes become stale. Knowledge sources evolve. A provider certified yesterday may no longer represent the healthiest choice today.</p>
+        <p>Rather than treating health as another certification requirement, we designed it as a continuously evaluated architectural signal. Every provider would possess an operational health profile reflecting its current readiness for participation.</p>
+        <p>The Planner itself would remain unchanged. Its responsibility continued to be selecting capabilities. The Registry continued discovering providers. The Capability Health framework simply enriched architectural discovery with operational context.</p>
+        <p class="drop-line">Once again, complexity migrated away from the Cognitive Core. The architecture grew more capable without becoming more complicated.</p>
+      </div>
+
+      <div class="section">
+        <h2>Engineering Principles</h2>
+        <div class="principle-plaque">
+          <div class="pl-tag">Engineering Principle 029</div>
+          <div class="pl-title">Availability is not readiness.</div>
+        </div>
+        <p>A provider that can respond is not necessarily a provider that should respond. Architectural participation should depend upon operational health rather than technical existence alone.</p>
+
+        <div class="principle-plaque">
+          <div class="pl-tag">Engineering Principle 030</div>
+          <div class="pl-title">Operational state belongs outside the Cognitive Core.</div>
+        </div>
+        <p>Planning should focus on capability selection. Health evaluation should remain the responsibility of dedicated architectural services. Separating these concerns preserves both clarity and extensibility.</p>
+      </div>
+
+      <div class="section">
+        <h2>Architecture Decision Record</h2>
+        <div class="adr-block">
+          <div class="adr-header"><span>ADR-021</span><span>Accepted</span></div>
+          <div class="adr-body">
+            <h4>Title</h4>
+            <p>Introduce Continuous Capability Health Evaluation</p>
+            <h4>Context</h4>
+            <p>As the provider ecosystem expanded, the platform required a consistent mechanism for evaluating provider readiness independently of capability registration and certification.</p>
+            <h4>Decision</h4>
+            <p>Introduce a Capability Health framework responsible for continuously assessing provider readiness using standardized architectural health indicators. Health assessments shall inform provider availability without modifying planning logic or execution behaviour.</p>
+            <h4>Consequences</h4>
+            <p>The platform gains proactive operational awareness while preserving the simplicity of the Cognitive Core. Planning decisions become increasingly reliable because unhealthy providers are filtered before capability selection begins.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Engineering Artifacts</h2>
+        <h3>Capability Health Architecture</h3>
+        <div class="concept-block"><span class="node">Knowledge Providers</span>
+        <span class="arrow">↓</span>
+   ┌────────────────┼────────────────┐
+   <span class="arrow">↓</span>                <span class="arrow">↓</span>                <span class="arrow">↓</span>
+<span class="node">Provider A</span>       <span class="node">Provider B</span>       <span class="node">Provider C</span>
+   └────────────────┼────────────────┘
+        <span class="arrow">↓</span>
+<span class="node">Capability Health Engine</span>
+        <span class="arrow">↓</span>
+   ┌────────────────┼────────────────┐
+   <span class="arrow">↓</span>                <span class="arrow">↓</span>                <span class="arrow">↓</span>
+<span class="node">Readiness</span>       <span class="node">Health Score</span>     <span class="node">Status Check</span>
+   └────────────────┼────────────────┘
+        <span class="arrow">↓</span>
+<span class="node">Capability Registry</span>
+        <span class="arrow">↓</span>
+<span class="node">Cognitive Planner</span></div>
+        <p>The Capability Health framework operates before planning begins. Its responsibility is not to influence planning decisions directly, but to ensure that the Planner only evaluates providers whose operational condition satisfies architectural expectations.</p>
+
+        <h3>Representative Health Indicators</h3>
+        <div class="metric-list">
+          <div class="ml-title">// Capability Health Profile</div>
+          <ul>
+            <li>Provider Availability</li>
+            <li>Response Reliability</li>
+            <li>Manifest Integrity</li>
+            <li>Certification Status</li>
+            <li>Trust Metadata Quality</li>
+            <li>Average Response Latency</li>
+            <li>Knowledge Freshness</li>
+            <li>Error Frequency</li>
+            <li>Version Compatibility</li>
+            <li>Operational Readiness</li>
+          </ul>
+        </div>
+        <p>Notice that health combines structural, operational, and architectural indicators. No single measurement determines readiness. Instead, provider health emerges from the combined evaluation of multiple architectural characteristics.</p>
+      </div>
+
+      <div class="section">
+        <h2>Lessons Learned</h2>
+        <ul class="lessons">
+          <li>Architectural quality extends beyond implementation quality — a well-implemented provider may still be a poor operational choice under changing runtime conditions.</li>
+          <li>Proactive evaluation simplifies cognitive execution by removing unhealthy providers before planning begins.</li>
+          <li>Operational context deserves dedicated architectural ownership rather than distributed health checks.</li>
+          <li>Ecosystem health should be continuously earned rather than permanently assumed — certification establishes trust, operational health preserves it.</li>
+        </ul>
+      </div>
+
+      <div class="section">
+        <h2>Engineering Snapshot</h2>
+        <div class="snapshot-box">
+          <div class="snap-title">// Log #026 Summary</div>
+          <div class="snap-row"><div class="snap-label">Date</div><div class="snap-value">5 July 2026</div></div>
+          <div class="snap-row"><div class="snap-label">Milestone</div><div class="snap-value">Capability Health Framework</div></div>
+          <div class="snap-row">
+            <div class="snap-label">Major Decisions</div>
+            <div class="snap-value">
+              <ul class="snap-checks">
+                <li>Continuous readiness evaluation introduced.</li>
+                <li>Health separated from certification.</li>
+                <li>Operational context integrated into provider discovery.</li>
+                <li>Planning complexity preserved.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="snap-stats">
+            <div class="snap-stat"><span class="stat-num">30</span><span class="stat-label">Engineering Principles</span></div>
+            <div class="snap-stat"><span class="stat-num">ADR-021</span><span class="stat-label">Accepted</span></div>
+            <div class="snap-stat"><span class="stat-num">99%</span><span class="stat-label">Architecture Stability</span></div>
+          </div>
+        </div>
+        <p style="margin-top:1rem;">Capability was no longer defined solely by architectural compliance. It now reflected the provider's ability to contribute reliable knowledge at the moment reasoning began.</p>
+      </div>
+
+      <div class="state-panel">
+        <div class="state-title">Conclusion — State of Jaspa OS</div>
+        <div class="state-sub">// component maturity as of Engineering Log #026</div>
+        <div class="gauge-row"><div class="gauge-label">Architecture</div><div class="gauge-bar"><span class="fill">██████████</span></div><div class="gauge-pct">100%</div></div>
+        <div class="gauge-row"><div class="gauge-label">Planner</div><div class="gauge-bar"><span class="fill">██████████</span></div><div class="gauge-pct">100%</div></div>
+        <div class="gauge-row"><div class="gauge-label">Registry</div><div class="gauge-bar"><span class="fill">██████████</span></div><div class="gauge-pct">100%</div></div>
+        <div class="gauge-row"><div class="gauge-label">Knowledge Engine</div><div class="gauge-bar"><span class="fill">██████████</span></div><div class="gauge-pct">100%</div></div>
+        <div class="gauge-row"><div class="gauge-label">Internet Provider</div><div class="gauge-bar"><span class="fill">██████████</span></div><div class="gauge-pct">100%</div></div>
+        <div class="gauge-row"><div class="gauge-label">Memory Provider</div><div class="gauge-bar"><span class="fill">█████████</span><span class="empty">░</span></div><div class="gauge-pct">90%</div></div>
+        <div class="gauge-row"><div class="gauge-label">Personality Layer</div><div class="gauge-bar"><span class="fill">██████████</span></div><div class="gauge-pct">100%</div></div>
+      </div>
+
+      <div class="next-question">
+        <div class="nq-tag">// The Next Question</div>
+        <p>Throughout the development of Jaspa, individual milestones introduced new architectural capabilities. Observability, Telemetry, Self-Diagnostics, Failure Isolation, and Capability Health transformed the platform into a resilient engineering system.</p>
+        <p>One important question remained.</p>
+        <p class="drop-line">What engineering practices made it possible to build all of this without the architecture collapsing under its own complexity?</p>
+        <p>The next milestone would step away from the Cognitive Core itself and examine the engineering discipline that shaped every architectural decision — from Architecture Decision Records and design reviews to testing philosophy and long-term maintainability.</p>
+      </div>
+
+      <div class="page-stamp">
+        <span>Engineering Log</span><span class="dot">·</span><span>Page 26 of 72</span><span class="dot">·</span><span>Version 1.0</span>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="turn-wrap">
+    <a href="engineering_log_025.html" class="turn-btn"><span class="flip-icon">←</span> Turn Page</a>
+    <a href="engineering_log_027.html" class="turn-btn">Turn Page <span class="flip-icon">→</span></a>
+  </div>
+
+  <div class="bottom-close">
+    <a href="blogs.html#ai"><span class="close-icon">✕</span> Close Notebook</a>
+  </div>
+
+</body>
+</html>

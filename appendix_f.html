@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Appendix F — Canonical Data Model (CDM) Specification | Jaspa OS Engineering Journal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,400;1,8..60,500&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#f3ecd9; --paper-edge:#e7dcc0; --ink:#23241f; --ink-soft:#4a4a3f; --ink-faint:#8a8672;
+    --rule:#c9bd9c; --accent:#8a3324; --accent-2:#3f5c4a; --accent-blue:#3a5f7d; --stamp:#6b6350;
+    --bar-fill:#3f5c4a; --bar-empty:#d8cead;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #1c1a15; }
+  body { font-family: 'Source Serif 4', Georgia, serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
+  .exit-strip { background: #14120e; border-bottom: 1px solid #2a271f; padding: 0.7rem 1.5rem; display: flex; justify-content: space-between; align-items: center; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 0.5px; }
+  .exit-strip a { color: #a8a290; text-decoration: none; transition: color 0.2s; }
+  .exit-strip a:hover { color: #f3ecd9; }
+  .exit-strip .vol-tag { color: #6b6350; text-transform: uppercase; letter-spacing: 2px; }
+  .notebook-stage { min-height: calc(100vh - 46px); display: flex; justify-content: center; padding: 3rem 1.25rem 2rem; background: radial-gradient(ellipse at 50% -10%, #2a2620 0%, transparent 60%), #1c1a15; }
+  .page { position: relative; width: 100%; max-width: 760px; background: var(--paper); box-shadow: 0 1px 0 rgba(255,255,255,0.4) inset, 0 30px 60px -20px rgba(0,0,0,0.6), 0 0 0 1px var(--paper-edge); border-radius: 2px; padding: 3.5rem 3.25rem 2.75rem; }
+  .page::before { content: ''; position: absolute; inset: 0; background-image: repeating-linear-gradient(180deg, transparent 0px, transparent 31px, rgba(140,130,95,0.07) 32px); pointer-events: none; border-radius: 2px; }
+  .page::after { content: ''; position: absolute; top: 0; bottom: 0; left: 2.25rem; width: 1px; background: rgba(176,72,63,0.28); pointer-events: none; }
+  .page > * { position: relative; z-index: 1; }
+  @media (max-width: 640px) { .page { padding: 2.5rem 1.5rem 2rem; } .page::after { left: 1.1rem; } }
+  .masthead { text-align: center; padding-bottom: 1.5rem; margin-bottom: 2.25rem; border-bottom: 1px solid var(--rule); }
+  .masthead .journal-name { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 3px; text-transform: uppercase; color: var(--stamp); }
+  .masthead .journal-vol { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 2px; color: var(--ink-faint); margin-top: 0.3rem; }
+  .log-header { margin-bottom: 1.75rem; }
+  .log-number { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); font-weight: 700; margin-bottom: 0.4rem; }
+  .log-title { font-family: 'Source Serif 4', Georgia, serif; font-weight: 600; font-size: 1.9rem; line-height: 1.2; color: var(--ink); margin: 0 0 0.6rem; }
+  .log-kicker { font-family: 'Source Serif 4', Georgia, serif; font-style: italic; font-size: 1rem; color: var(--accent-2); margin-bottom: 0; }
+  .field-table { margin-top: 1.75rem; border-top: 1px dashed var(--rule); }
+  .field-row { display: flex; gap: 1.25rem; padding: 0.65rem 0; border-bottom: 1px dashed var(--rule); }
+  .field-label { flex: 0 0 150px; font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; letter-spacing: 1.5px; text-transform: uppercase; color: var(--stamp); padding-top: 0.15rem; }
+  .field-value { flex: 1; font-size: 0.98rem; color: var(--ink-soft); line-height: 1.6; }
+  @media (max-width: 640px) { .field-row { flex-direction: column; gap: 0.2rem; } .field-label { flex: none; } }
+  .section { margin: 2.5rem 0; }
+  .section h2 { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; letter-spacing: 2px; text-transform: uppercase; color: var(--accent-2); font-weight: 700; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--rule); }
+  .section h3 { font-family: 'Source Serif 4', Georgia, serif; font-style: italic; font-weight: 600; font-size: 1.15rem; color: var(--ink); margin: 1.5rem 0 0.75rem; }
+  .section p { font-size: 1.03rem; line-height: 1.85; color: var(--ink); margin: 0 0 1rem; }
+  .drop-line { font-style: italic; color: var(--accent); font-weight: 600; border-left: 3px solid var(--accent); padding-left: 1rem; margin: 1.5rem 0; }
+  ul.plain-list { margin: 0 0 1rem; padding-left: 1.3rem; }
+  ul.plain-list li { font-size: 1rem; line-height: 1.75; color: var(--ink); margin-bottom: 0.4rem; }
+  .concept-block { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; line-height: 1.75; color: var(--ink-soft); background: rgba(176,72,63,0.05); border: 1px dashed var(--rule); padding: 1.4rem 1rem; margin: 1.5rem 0; text-align: center; white-space: pre; overflow-x: auto; }
+  .concept-block .arrow { color: var(--accent); font-weight: 700; }
+  .concept-block .node { color: var(--ink); font-weight: 600; }
+  .principle-plaque { margin: 1.5rem 0; border: 1px solid var(--ink); border-radius: 3px; padding: 1.25rem 1.5rem; background: rgba(255,255,255,0.3); text-align: center; }
+  .principle-plaque .pl-tag { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 2px; text-transform: uppercase; color: var(--stamp); margin-bottom: 0.6rem; }
+  .principle-plaque .pl-title { font-family: 'Source Serif 4', Georgia, serif; font-weight: 700; font-style: italic; font-size: 1.2rem; color: var(--accent); margin: 0; }
+  .adr-block { margin: 1.5rem 0; border: 1px solid var(--rule); border-radius: 3px; overflow: hidden; }
+  .adr-header { background: rgba(176,72,63,0.08); padding: 0.6rem 1.1rem; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 1px; text-transform: uppercase; color: var(--accent); border-bottom: 1px solid var(--rule); display: flex; justify-content: space-between; }
+  .adr-body { padding: 1.1rem 1.4rem; background: rgba(255,255,255,0.25); }
+  .adr-body h4 { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 1px; text-transform: uppercase; color: var(--accent-2); margin: 0.9rem 0 0.4rem; }
+  .adr-body h4:first-child { margin-top: 0; }
+  .adr-body p { font-size: 0.95rem; margin: 0 0 0.5rem; }
+  .marginal-note { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--stamp); letter-spacing: 0.5px; text-transform: uppercase; margin: 0.4rem 0 1.5rem; padding-left: 0.9rem; border-left: 2px solid var(--rule); }
+  .lessons { list-style: none; padding: 0; margin: 0.5rem 0 0; }
+  .lessons li { position: relative; padding: 0.55rem 0 0.55rem 1.6rem; font-size: 0.98rem; line-height: 1.65; color: var(--ink); border-bottom: 1px dotted var(--rule); }
+  .lessons li:last-child { border-bottom: none; }
+  .lessons li::before { content: '—'; position: absolute; left: 0; color: var(--accent); font-weight: 700; }
+  .snapshot-box { margin: 1.5rem 0; border: 1px solid var(--ink); border-radius: 3px; padding: 1.4rem 1.6rem; background: rgba(255,255,255,0.3); }
+  .snapshot-box .snap-title { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 2px; text-transform: uppercase; color: var(--ink); font-weight: 700; margin-bottom: 1rem; padding-bottom: 0.6rem; border-bottom: 1px dashed var(--rule); }
+  .snap-row { display: flex; gap: 1.25rem; padding: 0.4rem 0; font-size: 0.92rem; }
+  .snap-row .snap-label { flex: 0 0 150px; font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; letter-spacing: 1px; text-transform: uppercase; color: var(--stamp); padding-top: 0.1rem; }
+  .snap-row .snap-value { flex: 1; color: var(--ink); }
+  .snap-checks { list-style: none; padding: 0; margin: 0; }
+  .snap-checks li { font-size: 0.92rem; color: var(--ink); padding: 0.25rem 0; }
+  .snap-checks li::before { content: '✓ '; color: var(--accent-2); font-weight: 700; }
+  .snap-stats { display: flex; gap: 2rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--rule); flex-wrap: wrap; }
+  .snap-stat { text-align: left; }
+  .snap-stat .stat-num { font-family: 'JetBrains Mono', monospace; font-size: 1.4rem; font-weight: 700; color: var(--accent-2); display: block; }
+  .snap-stat .stat-label { font-family: 'JetBrains Mono', monospace; font-size: 0.64rem; letter-spacing: 1px; text-transform: uppercase; color: var(--stamp); }
+  .state-panel { margin-top: 3rem; padding-top: 2rem; border-top: 2px solid var(--ink); }
+  .state-panel .state-title { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; letter-spacing: 3px; text-transform: uppercase; color: var(--ink); font-weight: 700; margin-bottom: 0.25rem; }
+  .state-panel .state-sub { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--stamp); margin-bottom: 1.5rem; }
+  .gauge-row { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 0.55rem 0; }
+  .gauge-label { font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; color: var(--ink-soft); flex: 0 0 160px; }
+  .gauge-bar { flex: 1; font-family: 'JetBrains Mono', monospace; font-size: 0.95rem; letter-spacing: 1px; text-align: right; }
+  .gauge-bar .fill { color: var(--bar-fill); }
+  .gauge-bar .empty { color: var(--bar-empty); }
+  .gauge-pct { flex: 0 0 42px; text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--stamp); }
+  @media (max-width: 640px) { .gauge-row { flex-wrap: wrap; } .gauge-label { flex: 1 1 100%; } .gauge-pct { display:none; } }
+  .next-question { margin: 2.5rem 0 0.5rem; padding: 1.5rem 1.6rem; background: rgba(63,92,74,0.06); border: 1px solid rgba(63,92,74,0.3); border-radius: 3px; }
+  .next-question .nq-tag { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 2px; text-transform: uppercase; color: var(--accent-2); margin-bottom: 0.75rem; }
+  .next-question p { font-size: 0.98rem; line-height: 1.75; color: var(--ink); margin: 0 0 0.75rem; }
+  .next-question p:last-child { margin-bottom: 0; }
+  .page-stamp { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--rule); display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem 1.4rem; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 1px; text-transform: uppercase; color: var(--stamp); }
+  .page-stamp .dot { color: var(--rule); }
+  .turn-wrap { max-width: 760px; width: 100%; display: flex; justify-content: space-between; margin: 1.25rem auto 0; padding: 0 0.25rem; }
+  .turn-btn { display: inline-flex; align-items: center; gap: 0.55rem; background: #14120e; border: 1px solid #3a3628; color: #e6dfc7; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; letter-spacing: 1.5px; text-transform: uppercase; text-decoration: none; padding: 0.7rem 1.3rem; border-radius: 3px; transition: background 0.2s, border-color 0.2s, transform 0.15s; }
+  .turn-btn:hover { background: #221f18; border-color: var(--accent); transform: translateX(3px); }
+  .turn-btn .flip-icon { font-size: 1rem; transform: translateY(-1px); }
+  .turn-btn.disabled { opacity: 0.35; pointer-events: none; }
+  .bottom-close { max-width: 760px; margin: 1.75rem auto 0; padding: 0 0.25rem; text-align: center; }
+  .bottom-close a { display: inline-flex; align-items: center; gap: 0.5rem; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 1.5px; text-transform: uppercase; color: #a8a290; text-decoration: none; padding: 0.6rem 0; transition: color 0.2s; }
+  .bottom-close a:hover { color: #f3ecd9; }
+  .bottom-close .close-icon { font-size: 0.85rem; }
+
+  .ref-table { width:100%; border-collapse:collapse; margin:1.25rem 0; font-size:0.88rem; }
+  .ref-table th, .ref-table td { border:1px solid var(--rule); padding:0.5rem 0.7rem; text-align:left; vertical-align:top; }
+  .ref-table th { background:rgba(176,72,63,0.08); font-family:'JetBrains Mono',monospace; font-size:0.64rem; letter-spacing:1px; text-transform:uppercase; color:var(--accent-2); }
+  .ref-table td { color:var(--ink); }
+  .term-card { margin:1.1rem 0; padding:1rem 1.2rem; border:1px solid var(--rule); border-radius:3px; background:rgba(255,255,255,0.28); }
+  .term-card .term-name { font-family:'Source Serif 4',Georgia,serif; font-weight:700; font-style:italic; font-size:1.08rem; color:var(--accent); margin:0 0 0.5rem; }
+  .term-card .term-field { font-size:0.9rem; margin:0.35rem 0; color: var(--ink); }
+  .term-card .term-field b { font-family:'JetBrains Mono',monospace; font-size:0.63rem; letter-spacing:1px; text-transform:uppercase; color:var(--stamp); display:block; margin-bottom:0.1rem; font-style:normal; }
+  .letter-divider { font-family:'JetBrains Mono',monospace; font-size:1.3rem; font-weight:700; color:var(--accent); border-bottom:2px solid var(--ink); padding-bottom:0.3rem; margin:2.25rem 0 1rem; letter-spacing:1px; }
+  .mini-block { margin:1rem 0; border:1px solid var(--rule); border-radius:3px; overflow:hidden; }
+  .mini-head { background:rgba(63,92,74,0.08); padding:0.55rem 1rem; font-family:'JetBrains Mono',monospace; font-size:0.7rem; letter-spacing:1px; text-transform:uppercase; color:var(--accent-2); border-bottom:1px solid var(--rule); display:flex; justify-content:space-between; }
+  .mini-body { padding:0.85rem 1.1rem; background:rgba(255,255,255,0.22); font-size:0.92rem; }
+  .mini-body p { margin:0 0 0.4rem; }
+  .mini-body .mb-label { font-family:'JetBrains Mono',monospace; font-size:0.62rem; letter-spacing:1px; text-transform:uppercase; color:var(--stamp); margin:0.5rem 0 0.1rem; }
+  .mini-body .mb-label:first-child { margin-top:0; }
+  .stat-strip { display:flex; flex-wrap:wrap; gap:1.75rem; margin:1.25rem 0; padding:1rem 1.2rem; border:1px solid var(--ink); border-radius:3px; background:rgba(255,255,255,0.3); }
+  .stat-strip .stat { text-align:left; }
+  .stat-strip .stat .n { font-family:'JetBrains Mono',monospace; font-size:1.3rem; font-weight:700; color:var(--accent-2); display:block; }
+  .stat-strip .stat .l { font-family:'JetBrains Mono',monospace; font-size:0.6rem; letter-spacing:1px; text-transform:uppercase; color:var(--stamp); }
+  .closing-remarks { margin:2.5rem 0 0.5rem; padding:1.5rem 1.6rem; background:rgba(63,92,74,0.06); border:1px solid rgba(63,92,74,0.3); border-radius:3px; }
+  .closing-remarks .cr-tag { font-family:'JetBrains Mono',monospace; font-size:0.66rem; letter-spacing:2px; text-transform:uppercase; color:var(--accent-2); margin-bottom:0.75rem; }
+  .closing-remarks p { font-size:0.98rem; line-height:1.75; color:var(--ink); margin:0 0 0.75rem; }
+  .closing-remarks p:last-child { margin-bottom:0; }
+</style>
+</head>
+<body>
+
+  <div class="exit-strip">
+    <a href="blogs.html#ai">← Close Notebook</a>
+    <span class="vol-tag">Jaspa OS · Engineering Journal · Vol. I</span>
+  </div>
+
+  <div class="notebook-stage">
+    <div class="page">
+
+      <div class="masthead">
+        <div class="journal-name">Jaspa OS — Cognitive Platform</div>
+        <div class="journal-vol">Engineering Journal · Volume I · Appendices</div>
+      </div>
+
+      <div class="log-header">
+        <div class="log-number">Appendix F</div>
+        <h1 class="log-title">Canonical Data Model (CDM) Specification</h1>
+        <p class="log-kicker">The universal language of Jaspa OS.</p>
+      </div>
+
+
+      <div class="section">
+        <h2>Purpose</h2>
+        <p>One of the earliest architectural challenges encountered during the development of Jaspa OS was the diversity of data formats used by different providers. Without a common representation, every subsystem would require provider-specific translation logic, resulting in tightly coupled software that became increasingly difficult to maintain.</p>
+        <p class="drop-line">To eliminate this complexity, Jaspa introduced the Canonical Data Model (CDM) — the universal language of Jaspa OS.</p>
+        <p>Regardless of whether data originates from a language model, knowledge provider, planner, or future extension, it is translated into the Canonical Data Model before being consumed by other platform components. The CDM was designed for provider independence, deterministic data representation, extensibility, version compatibility, validation, simplified translation, and future interoperability.</p>
+      </div>
+
+
+
+      <div class="section">
+        <h2>Why a Canonical Model?</h2>
+        <p>Without a Canonical Data Model, every subsystem would communicate directly with provider-specific formats — and every new provider would increase platform complexity:</p>
+        <div class="concept-block"><span class="node">Planner</span>
+<span class="node">├─ Gemini JSON · Groq Schema · OpenRouter Objects · Ollama Responses</span></div>
+        <p>With a Canonical Data Model, every provider performs translation only once:</p>
+        <div class="concept-block"><span class="node">Gemini · Groq · OpenRouter · Ollama</span>
+        <span class="arrow">↓</span>
+<span class="node">Translator (per provider)</span>
+        <span class="arrow">↓</span>
+<span class="node">Canonical Model → Execution Engine</span></div>
+        <h3>Canonical Architecture</h3>
+        <div class="concept-block"><span class="node">Provider → Native Response</span>
+        <span class="arrow">↓</span>
+<span class="node">Translation Layer</span>
+        <span class="arrow">↓</span>
+<span class="node">Canonical Data Model</span>
+        <span class="arrow">↓</span>
+<span class="node">Execution Engine · Reflection Layer · Knowledge Engine</span>
+        <span class="arrow">↓</span>
+<span class="node">Final Response</span></div>
+      </div>
+
+      <div class="section">
+        <h2>Canonical Entity Types</h2>
+        <p>The Version 1 Canonical Data Model defines six primary entity types. Future versions may extend the model while preserving backward compatibility.</p>
+        <table class="ref-table">
+          <tr><th>Entity</th><th>Purpose</th></tr>
+          <tr><td>Request</td><td>User intent</td></tr>
+          <tr><td>Response</td><td>Generated result</td></tr>
+          <tr><td>Capability</td><td>Functional abstraction</td></tr>
+          <tr><td>Knowledge</td><td>Structured information</td></tr>
+          <tr><td>Task</td><td>Planned execution unit</td></tr>
+          <tr><td>Execution</td><td>Runtime status</td></tr>
+        </table>
+
+        <h3>Canonical Request</h3>
+        <div class="concept-block">{
+  "requestId": "REQ-0001",
+  "timestamp": "2026-07-10T14:30:00Z",
+  "capability": "reasoning",
+  "payload": { "text": "Summarize this document." },
+  "context": {},
+  "metadata": {}
+}</div>
+        <table class="ref-table">
+          <tr><th>Field</th><th>Description</th></tr>
+          <tr><td>requestId</td><td>Unique request identifier</td></tr>
+          <tr><td>timestamp</td><td>Request creation time</td></tr>
+          <tr><td>capability</td><td>Requested capability</td></tr>
+          <tr><td>payload</td><td>User content</td></tr>
+          <tr><td>context</td><td>Execution context</td></tr>
+          <tr><td>metadata</td><td>Optional attributes</td></tr>
+        </table>
+
+        <h3>Canonical Response</h3>
+        <div class="concept-block">{
+  "responseId": "RES-0001",
+  "requestId": "REQ-0001",
+  "content": "...",
+  "confidence": 0.94,
+  "provider": "reference-provider",
+  "executionTime": 1.72
+}</div>
+        <table class="ref-table">
+          <tr><th>Field</th><th>Description</th></tr>
+          <tr><td>responseId</td><td>Unique identifier</td></tr>
+          <tr><td>requestId</td><td>Associated request</td></tr>
+          <tr><td>content</td><td>Response payload</td></tr>
+          <tr><td>confidence</td><td>Reflection score</td></tr>
+          <tr><td>provider</td><td>Originating provider</td></tr>
+          <tr><td>executionTime</td><td>Runtime duration</td></tr>
+          <tr><td>metadata</td><td>Additional information</td></tr>
+        </table>
+
+        <h3>Capability, Knowledge, Task &amp; Execution Objects</h3>
+        <table class="ref-table">
+          <tr><th>Field</th><th>Description</th></tr>
+          <tr><td>id</td><td>Capability identifier</td></tr>
+          <tr><td>name</td><td>Human-readable name</td></tr>
+          <tr><td>version</td><td>Capability version</td></tr>
+          <tr><td>provider</td><td>Assigned provider</td></tr>
+          <tr><td>health</td><td>Operational state</td></tr>
+        </table>
+        <table class="ref-table">
+          <tr><th>Field</th><th>Description</th></tr>
+          <tr><td>id</td><td>Knowledge identifier</td></tr>
+          <tr><td>source</td><td>Origin</td></tr>
+          <tr><td>confidence</td><td>Trust score</td></tr>
+          <tr><td>content</td><td>Structured knowledge</td></tr>
+          <tr><td>provenance</td><td>Verification information</td></tr>
+        </table>
+        <table class="ref-table">
+          <tr><th>Field</th><th>Description</th></tr>
+          <tr><td>taskId</td><td>Task identifier</td></tr>
+          <tr><td>parent</td><td>Parent task</td></tr>
+          <tr><td>capability</td><td>Required capability</td></tr>
+          <tr><td>dependencies</td><td>DAG dependencies</td></tr>
+          <tr><td>status</td><td>Current state</td></tr>
+        </table>
+        <table class="ref-table">
+          <tr><th>Field</th><th>Description</th></tr>
+          <tr><td>executionId</td><td>Runtime identifier</td></tr>
+          <tr><td>state</td><td>Current status</td></tr>
+          <tr><td>startTime</td><td>Execution start</td></tr>
+          <tr><td>endTime</td><td>Completion time</td></tr>
+          <tr><td>duration</td><td>Runtime</td></tr>
+          <tr><td>diagnostics</td><td>Execution metrics</td></tr>
+        </table>
+
+        <h3>Canonical Relationships</h3>
+        <div class="concept-block"><span class="node">Request → Capability → Task → Execution → Response → Knowledge</span></div>
+        <p>Each object represents one stage of cognitive execution.</p>
+      </div>
+
+      <div class="section">
+        <h2>Translation Workflow &amp; Validation</h2>
+        <div class="concept-block"><span class="node">Provider Response → Schema Validation → Translation</span>
+<span class="node">Canonical Validation → Canonical Object → Platform Components</span></div>
+        <p>Translation occurs exactly once at the platform boundary. Every canonical object must satisfy a common validation process; objects failing validation are rejected before execution.</p>
+        <table class="ref-table">
+          <tr><th>Rule</th><th>Requirement</th></tr>
+          <tr><td>CDM-001</td><td>Unique identifier</td></tr>
+          <tr><td>CDM-002</td><td>Valid schema</td></tr>
+          <tr><td>CDM-003</td><td>Required fields present</td></tr>
+          <tr><td>CDM-004</td><td>Supported version</td></tr>
+          <tr><td>CDM-005</td><td>Timestamp valid</td></tr>
+          <tr><td>CDM-006</td><td>Metadata conforms</td></tr>
+          <tr><td>CDM-007</td><td>Confidence within range</td></tr>
+          <tr><td>CDM-008</td><td>Relationships valid</td></tr>
+        </table>
+        <h3>Versioning Strategy</h3>
+        <p>The Canonical Data Model evolves independently of providers, minimizing disruption while allowing gradual evolution.</p>
+        <table class="ref-table">
+          <tr><th>Change</th><th>Compatibility</th></tr>
+          <tr><td>Optional field added</td><td>Compatible</td></tr>
+          <tr><td>Required field added</td><td>Major version</td></tr>
+          <tr><td>Schema removal</td><td>Major version</td></tr>
+          <tr><td>Metadata extension</td><td>Compatible</td></tr>
+          <tr><td>Validation enhancement</td><td>Minor version</td></tr>
+        </table>
+      </div>
+
+      <div class="section">
+        <h2>Benefits &amp; Engineering Principles</h2>
+        <p>The CDM delivers provider independence (internal components remain unaware of provider-specific formats), simplified translation (each provider translates data only once), reduced coupling, easier testing, improved maintainability, and future compatibility.</p>
+        <p>It reflects several core engineering principles established throughout Volume I: architecture before implementation, capabilities before providers, explicit interfaces, deterministic execution, knowledge as infrastructure, provider abstraction, replaceable implementations, and version-aware evolution.</p>
+        <h3>Canonical Model Overview</h3>
+        <div class="concept-block"><span class="node">User Request → Canonical Request → Capability → Task Graph → Execution</span>
+<span class="node">Reflection · Knowledge Engine · Telemetry</span>
+<span class="node">Canonical Response → User Output</span></div>
+      </div>
+
+      <div class="section">
+        <h2>Referenced Engineering Logs</h2>
+        <table class="ref-table">
+          <tr><th>Engineering Log</th><th>Topic</th></tr>
+          <tr><td>#009 — Knowledge Engine</td><td>Knowledge representation</td></tr>
+          <tr><td>#010 — Canonical Data Model</td><td>CDM architecture</td></tr>
+          <tr><td>#011 — Provider Architecture</td><td>Provider abstraction</td></tr>
+          <tr><td>#012 — Translation Layer</td><td>Translation workflow</td></tr>
+          <tr><td>#013 — Vertical Slice</td><td>End-to-end validation</td></tr>
+          <tr><td>#015 — Knowledge Fusion</td><td>Unified knowledge representation</td></tr>
+          <tr><td>#018 — Provider SDK</td><td>Provider integration</td></tr>
+          <tr><td>#024 — Version Compatibility</td><td>Schema evolution</td></tr>
+        </table>
+      </div>
+
+      <div class="section">
+        <h2>Engineering Observations</h2>
+        <p>The Canonical Data Model represents one of the most influential architectural abstractions introduced in Version 1 of Jaspa OS. By separating internal platform communication from provider-specific representations, it enables every subsystem to exchange information through a stable, validated, and versioned interface.</p>
+        <p class="drop-line">This design dramatically reduces coupling between providers and core platform components, simplifies testing, and allows future providers to integrate with minimal impact on existing architecture.</p>
+      </div>
+
+
+      <div class="closing-remarks">
+        <div class="cr-tag">// Closing Remarks</div>
+        <p>The Canonical Data Model is the linguistic foundation of Jaspa OS. Just as a common instruction set allows diverse hardware to execute the same software, the CDM allows diverse providers to participate within a single cognitive platform.</p>
+        <p>By establishing a consistent representation for requests, responses, capabilities, knowledge, tasks, and execution state, the CDM enables Jaspa to remain modular, extensible, and provider-agnostic. As the platform grows in future versions, this model provides the stable contract upon which all higher-level cognitive functionality can continue to build.</p>
+      </div>
+
+
+      <div class="page-stamp">
+        <span>Appendix F</span><span class="dot">·</span><span>Page 43 of 72</span><span class="dot">·</span><span>Version 1.0</span>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="turn-wrap">
+    <a href="appendix_e.html" class="turn-btn"><span class="flip-icon">←</span> Turn Page</a>
+    <a href="appendix_g.html" class="turn-btn">Turn Page <span class="flip-icon">→</span></a>
+    
+  </div>
+
+  <div class="bottom-close">
+    <a href="blogs.html#ai"><span class="close-icon">✕</span> Close Notebook</a>
+  </div>
+
+</body>
+</html>

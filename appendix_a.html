@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Appendix A — Glossary | Jaspa OS Engineering Journal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,400;1,8..60,500&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#f3ecd9; --paper-edge:#e7dcc0; --ink:#23241f; --ink-soft:#4a4a3f; --ink-faint:#8a8672;
+    --rule:#c9bd9c; --accent:#8a3324; --accent-2:#3f5c4a; --accent-blue:#3a5f7d; --stamp:#6b6350;
+    --bar-fill:#3f5c4a; --bar-empty:#d8cead;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #1c1a15; }
+  body { font-family: 'Source Serif 4', Georgia, serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
+  .exit-strip { background: #14120e; border-bottom: 1px solid #2a271f; padding: 0.7rem 1.5rem; display: flex; justify-content: space-between; align-items: center; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 0.5px; }
+  .exit-strip a { color: #a8a290; text-decoration: none; transition: color 0.2s; }
+  .exit-strip a:hover { color: #f3ecd9; }
+  .exit-strip .vol-tag { color: #6b6350; text-transform: uppercase; letter-spacing: 2px; }
+  .notebook-stage { min-height: calc(100vh - 46px); display: flex; justify-content: center; padding: 3rem 1.25rem 2rem; background: radial-gradient(ellipse at 50% -10%, #2a2620 0%, transparent 60%), #1c1a15; }
+  .page { position: relative; width: 100%; max-width: 760px; background: var(--paper); box-shadow: 0 1px 0 rgba(255,255,255,0.4) inset, 0 30px 60px -20px rgba(0,0,0,0.6), 0 0 0 1px var(--paper-edge); border-radius: 2px; padding: 3.5rem 3.25rem 2.75rem; }
+  .page::before { content: ''; position: absolute; inset: 0; background-image: repeating-linear-gradient(180deg, transparent 0px, transparent 31px, rgba(140,130,95,0.07) 32px); pointer-events: none; border-radius: 2px; }
+  .page::after { content: ''; position: absolute; top: 0; bottom: 0; left: 2.25rem; width: 1px; background: rgba(176,72,63,0.28); pointer-events: none; }
+  .page > * { position: relative; z-index: 1; }
+  @media (max-width: 640px) { .page { padding: 2.5rem 1.5rem 2rem; } .page::after { left: 1.1rem; } }
+  .masthead { text-align: center; padding-bottom: 1.5rem; margin-bottom: 2.25rem; border-bottom: 1px solid var(--rule); }
+  .masthead .journal-name { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 3px; text-transform: uppercase; color: var(--stamp); }
+  .masthead .journal-vol { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 2px; color: var(--ink-faint); margin-top: 0.3rem; }
+  .log-header { margin-bottom: 1.75rem; }
+  .log-number { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); font-weight: 700; margin-bottom: 0.4rem; }
+  .log-title { font-family: 'Source Serif 4', Georgia, serif; font-weight: 600; font-size: 1.9rem; line-height: 1.2; color: var(--ink); margin: 0 0 0.6rem; }
+  .log-kicker { font-family: 'Source Serif 4', Georgia, serif; font-style: italic; font-size: 1rem; color: var(--accent-2); margin-bottom: 0; }
+  .field-table { margin-top: 1.75rem; border-top: 1px dashed var(--rule); }
+  .field-row { display: flex; gap: 1.25rem; padding: 0.65rem 0; border-bottom: 1px dashed var(--rule); }
+  .field-label { flex: 0 0 150px; font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; letter-spacing: 1.5px; text-transform: uppercase; color: var(--stamp); padding-top: 0.15rem; }
+  .field-value { flex: 1; font-size: 0.98rem; color: var(--ink-soft); line-height: 1.6; }
+  @media (max-width: 640px) { .field-row { flex-direction: column; gap: 0.2rem; } .field-label { flex: none; } }
+  .section { margin: 2.5rem 0; }
+  .section h2 { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; letter-spacing: 2px; text-transform: uppercase; color: var(--accent-2); font-weight: 700; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--rule); }
+  .section h3 { font-family: 'Source Serif 4', Georgia, serif; font-style: italic; font-weight: 600; font-size: 1.15rem; color: var(--ink); margin: 1.5rem 0 0.75rem; }
+  .section p { font-size: 1.03rem; line-height: 1.85; color: var(--ink); margin: 0 0 1rem; }
+  .drop-line { font-style: italic; color: var(--accent); font-weight: 600; border-left: 3px solid var(--accent); padding-left: 1rem; margin: 1.5rem 0; }
+  ul.plain-list { margin: 0 0 1rem; padding-left: 1.3rem; }
+  ul.plain-list li { font-size: 1rem; line-height: 1.75; color: var(--ink); margin-bottom: 0.4rem; }
+  .concept-block { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; line-height: 1.75; color: var(--ink-soft); background: rgba(176,72,63,0.05); border: 1px dashed var(--rule); padding: 1.4rem 1rem; margin: 1.5rem 0; text-align: center; white-space: pre; overflow-x: auto; }
+  .concept-block .arrow { color: var(--accent); font-weight: 700; }
+  .concept-block .node { color: var(--ink); font-weight: 600; }
+  .principle-plaque { margin: 1.5rem 0; border: 1px solid var(--ink); border-radius: 3px; padding: 1.25rem 1.5rem; background: rgba(255,255,255,0.3); text-align: center; }
+  .principle-plaque .pl-tag { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 2px; text-transform: uppercase; color: var(--stamp); margin-bottom: 0.6rem; }
+  .principle-plaque .pl-title { font-family: 'Source Serif 4', Georgia, serif; font-weight: 700; font-style: italic; font-size: 1.2rem; color: var(--accent); margin: 0; }
+  .adr-block { margin: 1.5rem 0; border: 1px solid var(--rule); border-radius: 3px; overflow: hidden; }
+  .adr-header { background: rgba(176,72,63,0.08); padding: 0.6rem 1.1rem; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 1px; text-transform: uppercase; color: var(--accent); border-bottom: 1px solid var(--rule); display: flex; justify-content: space-between; }
+  .adr-body { padding: 1.1rem 1.4rem; background: rgba(255,255,255,0.25); }
+  .adr-body h4 { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 1px; text-transform: uppercase; color: var(--accent-2); margin: 0.9rem 0 0.4rem; }
+  .adr-body h4:first-child { margin-top: 0; }
+  .adr-body p { font-size: 0.95rem; margin: 0 0 0.5rem; }
+  .marginal-note { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--stamp); letter-spacing: 0.5px; text-transform: uppercase; margin: 0.4rem 0 1.5rem; padding-left: 0.9rem; border-left: 2px solid var(--rule); }
+  .lessons { list-style: none; padding: 0; margin: 0.5rem 0 0; }
+  .lessons li { position: relative; padding: 0.55rem 0 0.55rem 1.6rem; font-size: 0.98rem; line-height: 1.65; color: var(--ink); border-bottom: 1px dotted var(--rule); }
+  .lessons li:last-child { border-bottom: none; }
+  .lessons li::before { content: '—'; position: absolute; left: 0; color: var(--accent); font-weight: 700; }
+  .snapshot-box { margin: 1.5rem 0; border: 1px solid var(--ink); border-radius: 3px; padding: 1.4rem 1.6rem; background: rgba(255,255,255,0.3); }
+  .snapshot-box .snap-title { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 2px; text-transform: uppercase; color: var(--ink); font-weight: 700; margin-bottom: 1rem; padding-bottom: 0.6rem; border-bottom: 1px dashed var(--rule); }
+  .snap-row { display: flex; gap: 1.25rem; padding: 0.4rem 0; font-size: 0.92rem; }
+  .snap-row .snap-label { flex: 0 0 150px; font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; letter-spacing: 1px; text-transform: uppercase; color: var(--stamp); padding-top: 0.1rem; }
+  .snap-row .snap-value { flex: 1; color: var(--ink); }
+  .snap-checks { list-style: none; padding: 0; margin: 0; }
+  .snap-checks li { font-size: 0.92rem; color: var(--ink); padding: 0.25rem 0; }
+  .snap-checks li::before { content: '✓ '; color: var(--accent-2); font-weight: 700; }
+  .snap-stats { display: flex; gap: 2rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--rule); flex-wrap: wrap; }
+  .snap-stat { text-align: left; }
+  .snap-stat .stat-num { font-family: 'JetBrains Mono', monospace; font-size: 1.4rem; font-weight: 700; color: var(--accent-2); display: block; }
+  .snap-stat .stat-label { font-family: 'JetBrains Mono', monospace; font-size: 0.64rem; letter-spacing: 1px; text-transform: uppercase; color: var(--stamp); }
+  .state-panel { margin-top: 3rem; padding-top: 2rem; border-top: 2px solid var(--ink); }
+  .state-panel .state-title { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; letter-spacing: 3px; text-transform: uppercase; color: var(--ink); font-weight: 700; margin-bottom: 0.25rem; }
+  .state-panel .state-sub { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--stamp); margin-bottom: 1.5rem; }
+  .gauge-row { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 0.55rem 0; }
+  .gauge-label { font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; color: var(--ink-soft); flex: 0 0 160px; }
+  .gauge-bar { flex: 1; font-family: 'JetBrains Mono', monospace; font-size: 0.95rem; letter-spacing: 1px; text-align: right; }
+  .gauge-bar .fill { color: var(--bar-fill); }
+  .gauge-bar .empty { color: var(--bar-empty); }
+  .gauge-pct { flex: 0 0 42px; text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--stamp); }
+  @media (max-width: 640px) { .gauge-row { flex-wrap: wrap; } .gauge-label { flex: 1 1 100%; } .gauge-pct { display:none; } }
+  .next-question { margin: 2.5rem 0 0.5rem; padding: 1.5rem 1.6rem; background: rgba(63,92,74,0.06); border: 1px solid rgba(63,92,74,0.3); border-radius: 3px; }
+  .next-question .nq-tag { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 2px; text-transform: uppercase; color: var(--accent-2); margin-bottom: 0.75rem; }
+  .next-question p { font-size: 0.98rem; line-height: 1.75; color: var(--ink); margin: 0 0 0.75rem; }
+  .next-question p:last-child { margin-bottom: 0; }
+  .page-stamp { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--rule); display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem 1.4rem; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 1px; text-transform: uppercase; color: var(--stamp); }
+  .page-stamp .dot { color: var(--rule); }
+  .turn-wrap { max-width: 760px; width: 100%; display: flex; justify-content: space-between; margin: 1.25rem auto 0; padding: 0 0.25rem; }
+  .turn-btn { display: inline-flex; align-items: center; gap: 0.55rem; background: #14120e; border: 1px solid #3a3628; color: #e6dfc7; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; letter-spacing: 1.5px; text-transform: uppercase; text-decoration: none; padding: 0.7rem 1.3rem; border-radius: 3px; transition: background 0.2s, border-color 0.2s, transform 0.15s; }
+  .turn-btn:hover { background: #221f18; border-color: var(--accent); transform: translateX(3px); }
+  .turn-btn .flip-icon { font-size: 1rem; transform: translateY(-1px); }
+  .turn-btn.disabled { opacity: 0.35; pointer-events: none; }
+  .bottom-close { max-width: 760px; margin: 1.75rem auto 0; padding: 0 0.25rem; text-align: center; }
+  .bottom-close a { display: inline-flex; align-items: center; gap: 0.5rem; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 1.5px; text-transform: uppercase; color: #a8a290; text-decoration: none; padding: 0.6rem 0; transition: color 0.2s; }
+  .bottom-close a:hover { color: #f3ecd9; }
+  .bottom-close .close-icon { font-size: 0.85rem; }
+
+  .ref-table { width:100%; border-collapse:collapse; margin:1.25rem 0; font-size:0.88rem; }
+  .ref-table th, .ref-table td { border:1px solid var(--rule); padding:0.5rem 0.7rem; text-align:left; vertical-align:top; }
+  .ref-table th { background:rgba(176,72,63,0.08); font-family:'JetBrains Mono',monospace; font-size:0.64rem; letter-spacing:1px; text-transform:uppercase; color:var(--accent-2); }
+  .ref-table td { color:var(--ink); }
+  .term-card { margin:1.1rem 0; padding:1rem 1.2rem; border:1px solid var(--rule); border-radius:3px; background:rgba(255,255,255,0.28); }
+  .term-card .term-name { font-family:'Source Serif 4',Georgia,serif; font-weight:700; font-style:italic; font-size:1.08rem; color:var(--accent); margin:0 0 0.5rem; }
+  .term-card .term-field { font-size:0.9rem; margin:0.35rem 0; color: var(--ink); }
+  .term-card .term-field b { font-family:'JetBrains Mono',monospace; font-size:0.63rem; letter-spacing:1px; text-transform:uppercase; color:var(--stamp); display:block; margin-bottom:0.1rem; font-style:normal; }
+  .letter-divider { font-family:'JetBrains Mono',monospace; font-size:1.3rem; font-weight:700; color:var(--accent); border-bottom:2px solid var(--ink); padding-bottom:0.3rem; margin:2.25rem 0 1rem; letter-spacing:1px; }
+  .mini-block { margin:1rem 0; border:1px solid var(--rule); border-radius:3px; overflow:hidden; }
+  .mini-head { background:rgba(63,92,74,0.08); padding:0.55rem 1rem; font-family:'JetBrains Mono',monospace; font-size:0.7rem; letter-spacing:1px; text-transform:uppercase; color:var(--accent-2); border-bottom:1px solid var(--rule); display:flex; justify-content:space-between; }
+  .mini-body { padding:0.85rem 1.1rem; background:rgba(255,255,255,0.22); font-size:0.92rem; }
+  .mini-body p { margin:0 0 0.4rem; }
+  .mini-body .mb-label { font-family:'JetBrains Mono',monospace; font-size:0.62rem; letter-spacing:1px; text-transform:uppercase; color:var(--stamp); margin:0.5rem 0 0.1rem; }
+  .mini-body .mb-label:first-child { margin-top:0; }
+  .stat-strip { display:flex; flex-wrap:wrap; gap:1.75rem; margin:1.25rem 0; padding:1rem 1.2rem; border:1px solid var(--ink); border-radius:3px; background:rgba(255,255,255,0.3); }
+  .stat-strip .stat { text-align:left; }
+  .stat-strip .stat .n { font-family:'JetBrains Mono',monospace; font-size:1.3rem; font-weight:700; color:var(--accent-2); display:block; }
+  .stat-strip .stat .l { font-family:'JetBrains Mono',monospace; font-size:0.6rem; letter-spacing:1px; text-transform:uppercase; color:var(--stamp); }
+  .closing-remarks { margin:2.5rem 0 0.5rem; padding:1.5rem 1.6rem; background:rgba(63,92,74,0.06); border:1px solid rgba(63,92,74,0.3); border-radius:3px; }
+  .closing-remarks .cr-tag { font-family:'JetBrains Mono',monospace; font-size:0.66rem; letter-spacing:2px; text-transform:uppercase; color:var(--accent-2); margin-bottom:0.75rem; }
+  .closing-remarks p { font-size:0.98rem; line-height:1.75; color:var(--ink); margin:0 0 0.75rem; }
+  .closing-remarks p:last-child { margin-bottom:0; }
+</style>
+</head>
+<body>
+
+  <div class="exit-strip">
+    <a href="blogs.html#ai">← Close Notebook</a>
+    <span class="vol-tag">Jaspa OS · Engineering Journal · Vol. I</span>
+  </div>
+
+  <div class="notebook-stage">
+    <div class="page">
+
+      <div class="masthead">
+        <div class="journal-name">Jaspa OS — Cognitive Platform</div>
+        <div class="journal-vol">Engineering Journal · Volume I · Appendices</div>
+      </div>
+
+      <div class="log-header">
+        <div class="log-number">Appendix A</div>
+        <h1 class="log-title">Glossary</h1>
+        <p class="log-kicker">A common language for the architecture.</p>
+      </div>
+
+
+      <div class="section">
+        <h2>Purpose</h2>
+        <p>Throughout the development of Jaspa OS, a consistent engineering vocabulary has been essential for communicating architectural ideas, documenting design decisions, and maintaining conceptual consistency across the platform.</p>
+        <p>This glossary defines the terminology introduced throughout Volume I. Unlike a traditional dictionary, each entry includes a definition, its architectural purpose, related components, and the engineering logs where it was introduced.</p>
+        <p class="drop-line">The objective is to establish a common language for engineers contributing to Jaspa or studying its architecture.</p>
+      </div>
+
+
+<div class="section"><h2>Glossary</h2>
+<div class="letter-divider">A</div>
+<div class="term-card"><div class="term-name">Acceptance Test</div><div class="term-field"><b>Definition</b>A formal verification procedure used to confirm that a capability or architectural component satisfies its intended behaviour before being considered production ready.</div><div class="term-field"><b>Architectural Purpose</b>Verifies platform behaviour from the perspective of system requirements rather than implementation details.</div><div class="term-field"><b>Related Components</b>Acceptance Test Framework, Capability Registry, Reflection Layer</div><div class="term-field"><b>Referenced</b>#019, Appendix D</div><div class="term-field"><b>Engineering Notes</b>Acceptance tests validate architectural behaviour rather than individual functions.</div></div>
+<div class="term-card"><div class="term-name">Agent</div><div class="term-field"><b>Definition</b>An autonomous execution component responsible for performing one or more capabilities on behalf of the cognitive platform.</div><div class="term-field"><b>Architectural Purpose</b>Separates execution responsibilities while enabling future distributed cognition.</div><div class="term-field"><b>Related Components</b>Execution Engine, Capability Registry, Reflection Layer</div><div class="term-field"><b>Referenced</b>#005, #035</div></div>
+<div class="term-card"><div class="term-name">Architecture Decision Record (ADR)</div><div class="term-field"><b>Definition</b>A permanent engineering record documenting a significant architectural decision.</div><div class="term-field"><b>Architectural Purpose</b>Captures the reasoning behind important engineering choices for future maintainers.</div><div class="term-field"><b>Related Components</b>Engineering Documentation, Architecture Governance</div><div class="term-field"><b>Referenced</b>#031, Appendix B</div></div>
+<div class="letter-divider">C</div>
+<div class="term-card"><div class="term-name">Canonical Data Model</div><div class="term-field"><b>Definition</b>A provider-independent representation of information exchanged throughout the platform.</div><div class="term-field"><b>Architectural Purpose</b>Decouples internal platform logic from provider-specific formats.</div><div class="term-field"><b>Related Components</b>Knowledge Engine, Translation Layer, Providers</div><div class="term-field"><b>Referenced</b>#010, Appendix F</div><div class="term-field"><b>Engineering Notes</b>The Canonical Data Model serves as the platform's common language.</div></div>
+<div class="term-card"><div class="term-name">Capability</div><div class="term-field"><b>Definition</b>The highest-level functional abstraction exposed by Jaspa. Capabilities describe what the platform can accomplish without specifying how that functionality is implemented.</div><div class="term-field"><b>Architectural Purpose</b>Separates user intent from provider implementation.</div><div class="term-field"><b>Related Components</b>Capability Registry, Provider Architecture, Execution Engine</div><div class="term-field"><b>Referenced</b>#003, #004, #017, #018</div><div class="term-field"><b>Engineering Notes</b>Capabilities remain stable even as implementations evolve.</div></div>
+<div class="term-card"><div class="term-name">Capability Health</div><div class="term-field"><b>Definition</b>A measurement of the readiness, reliability, and operational status of a capability or provider.</div><div class="term-field"><b>Architectural Purpose</b>Determines whether a capability should participate in execution planning.</div><div class="term-field"><b>Related Components</b>Provider Lifecycle, Telemetry, Failure Isolation</div><div class="term-field"><b>Referenced</b>#026</div></div>
+<div class="term-card"><div class="term-name">Capability Registry</div><div class="term-field"><b>Definition</b>A centralized catalogue containing every capability available within the platform.</div><div class="term-field"><b>Architectural Purpose</b>Provides discovery, validation, and lifecycle management for capabilities.</div><div class="term-field"><b>Related Components</b>Capability, Execution Engine, Provider Registry</div><div class="term-field"><b>Referenced</b>#004, #017</div></div>
+<div class="term-card"><div class="term-name">Cognitive Platform</div><div class="term-field"><b>Definition</b>A software platform engineered around reasoning, knowledge, planning, and execution rather than isolated AI interactions.</div><div class="term-field"><b>Architectural Purpose</b>Provides reusable cognitive infrastructure for future applications.</div><div class="term-field"><b>Related Components</b>Execution Engine, Knowledge Engine, Reflection Layer</div><div class="term-field"><b>Referenced</b>#001, #002, #037</div></div>
+<div class="letter-divider">D</div>
+<div class="term-card"><div class="term-name">Dependency Injection</div><div class="term-field"><b>Definition</b>An architectural technique where components receive required dependencies rather than creating them internally.</div><div class="term-field"><b>Architectural Purpose</b>Improves modularity, testing, and provider replacement.</div><div class="term-field"><b>Related Components</b>Provider Architecture, Capability Registry</div><div class="term-field"><b>Referenced</b>#017</div></div>
+<div class="term-card"><div class="term-name">Directed Acyclic Graph (Execution DAG)</div><div class="term-field"><b>Definition</b>A directed graph representing execution order without circular dependencies.</div><div class="term-field"><b>Architectural Purpose</b>Coordinates complex workflows while preserving deterministic execution.</div><div class="term-field"><b>Related Components</b>Execution Engine, Planner, Reflection Layer</div><div class="term-field"><b>Referenced</b>#006</div><div class="term-field"><b>Engineering Notes</b>Execution DAGs enable parallel execution while preventing cyclic dependencies.</div></div>
+<div class="letter-divider">E</div>
+<div class="term-card"><div class="term-name">Execution Engine</div><div class="term-field"><b>Definition</b>The runtime subsystem responsible for coordinating capability execution.</div><div class="term-field"><b>Architectural Purpose</b>Separates planning from execution.</div><div class="term-field"><b>Related Components</b>Planner, Capability Registry, Reflection Layer</div><div class="term-field"><b>Referenced</b>#005, #006</div></div>
+<div class="term-card"><div class="term-name">Extensibility Framework</div><div class="term-field"><b>Definition</b>The architectural mechanisms that allow Jaspa to support new providers and capabilities without kernel modification.</div><div class="term-field"><b>Architectural Purpose</b>Ensures long-term platform evolution.</div><div class="term-field"><b>Related Components</b>Provider SDK, Capability Registry</div><div class="term-field"><b>Referenced</b>#017</div></div>
+<div class="letter-divider">K</div>
+<div class="term-card"><div class="term-name">Knowledge Engine</div><div class="term-field"><b>Definition</b>The subsystem responsible for acquiring, organizing, validating, and serving knowledge throughout the platform.</div><div class="term-field"><b>Architectural Purpose</b>Transforms information into structured platform knowledge.</div><div class="term-field"><b>Related Components</b>Knowledge Providers, Translation Layer, Memory</div><div class="term-field"><b>Referenced</b>#009</div></div>
+<div class="term-card"><div class="term-name">Knowledge Fusion</div><div class="term-field"><b>Definition</b>The process of combining multiple knowledge sources into a unified representation.</div><div class="term-field"><b>Architectural Purpose</b>Improves completeness while reducing duplication.</div><div class="term-field"><b>Related Components</b>Knowledge Providers, Canonical Data Model</div><div class="term-field"><b>Referenced</b>#015</div></div>
+<div class="term-card"><div class="term-name">Knowledge Provider</div><div class="term-field"><b>Definition</b>A provider responsible for supplying structured knowledge to the platform.</div><div class="term-field"><b>Architectural Purpose</b>Decouples knowledge acquisition from knowledge consumption.</div><div class="term-field"><b>Related Components</b>Knowledge Engine, Provider Architecture</div><div class="term-field"><b>Referenced</b>#009, #014</div></div>
+<div class="letter-divider">M</div>
+<div class="term-card"><div class="term-name">Memory Provider</div><div class="term-field"><b>Definition</b>A provider responsible for persistent storage and retrieval of contextual information.</div><div class="term-field"><b>Architectural Purpose</b>Maintains continuity across executions.</div><div class="term-field"><b>Related Components</b>Knowledge Engine, Reflection Layer</div><div class="term-field"><b>Referenced</b>#016</div></div>
+<div class="letter-divider">O</div>
+<div class="term-card"><div class="term-name">Observability</div><div class="term-field"><b>Definition</b>The capability of understanding internal platform behaviour through logs, metrics, traces, and diagnostics.</div><div class="term-field"><b>Architectural Purpose</b>Enables engineers to inspect cognitive execution without modifying the running system.</div><div class="term-field"><b>Related Components</b>Telemetry, Diagnostics, Acceptance Testing</div><div class="term-field"><b>Referenced</b>#020, #021, #022</div></div>
+<div class="letter-divider">P</div>
+<div class="term-card"><div class="term-name">Planner</div><div class="term-field"><b>Definition</b>The subsystem responsible for decomposing objectives into executable tasks.</div><div class="term-field"><b>Architectural Purpose</b>Transforms goals into execution graphs.</div><div class="term-field"><b>Related Components</b>Execution DAG, Execution Engine</div><div class="term-field"><b>Referenced</b>#006, #028</div></div>
+<div class="term-card"><div class="term-name">Provider</div><div class="term-field"><b>Definition</b>A software component implementing one or more platform capabilities through a standardized interface.</div><div class="term-field"><b>Architectural Purpose</b>Separates capability definition from implementation.</div><div class="term-field"><b>Related Components</b>Provider SDK, Capability Registry, Knowledge Engine</div><div class="term-field"><b>Referenced</b>#011, #018</div></div>
+<div class="term-card"><div class="term-name">Provider Abstraction</div><div class="term-field"><b>Definition</b>The architectural principle of interacting with providers exclusively through standardized interfaces.</div><div class="term-field"><b>Architectural Purpose</b>Eliminates implementation-specific dependencies.</div><div class="term-field"><b>Related Components</b>Provider SDK, Canonical Model</div><div class="term-field"><b>Referenced</b>#011, #018</div></div>
+<div class="term-card"><div class="term-name">Provider Lifecycle</div><div class="term-field"><b>Definition</b>The complete operational lifecycle of a provider from installation through retirement — installation, registration, activation, upgrade, deprecation, and removal.</div><div class="term-field"><b>Architectural Purpose</b>Standardizes operational management.</div><div class="term-field"><b>Referenced</b>#023</div></div>
+<div class="term-card"><div class="term-name">Provider Manifest</div><div class="term-field"><b>Definition</b>A structured metadata document describing a provider's capabilities, requirements, permissions, and compatibility.</div><div class="term-field"><b>Architectural Purpose</b>Enables automated provider management.</div><div class="term-field"><b>Related Components</b>Provider Marketplace</div><div class="term-field"><b>Referenced</b>#034, Appendix E</div></div>
+<div class="term-card"><div class="term-name">Provider Marketplace</div><div class="term-field"><b>Definition</b>A trusted ecosystem for discovering, installing, validating, and managing providers.</div><div class="term-field"><b>Architectural Purpose</b>Transforms providers into independently distributable platform extensions.</div><div class="term-field"><b>Referenced</b>#034</div></div>
+<div class="term-card"><div class="term-name">Provider SDK</div><div class="term-field"><b>Definition</b>A standardized software development kit used to implement compatible providers.</div><div class="term-field"><b>Architectural Purpose</b>Ensures architectural consistency.</div><div class="term-field"><b>Related Components</b>Provider Registry, Provider Manifest</div><div class="term-field"><b>Referenced</b>#018</div></div>
+<div class="letter-divider">R</div>
+<div class="term-card"><div class="term-name">Reflection Layer</div><div class="term-field"><b>Definition</b>A cognitive subsystem responsible for evaluating execution quality before results are finalized.</div><div class="term-field"><b>Architectural Purpose</b>Provides self-assessment and continuous quality improvement.</div><div class="term-field"><b>Related Components</b>Execution Engine, Planner, Trust Framework</div><div class="term-field"><b>Referenced</b>#007</div></div>
+<div class="term-card"><div class="term-name">Reliability</div><div class="term-field"><b>Definition</b>The probability that the platform performs its intended behaviour consistently over time.</div><div class="term-field"><b>Architectural Purpose</b>Measures operational stability.</div><div class="term-field"><b>Related Components</b>Diagnostics, Acceptance Testing, Observability</div><div class="term-field"><b>Referenced</b>#019, #022, #026</div></div>
+<div class="letter-divider">S</div>
+<div class="term-card"><div class="term-name">Self-Diagnostics</div><div class="term-field"><b>Definition</b>The platform's ability to evaluate its own operational state, identify abnormal behaviour, and generate actionable diagnostic information.</div><div class="term-field"><b>Architectural Purpose</b>Supports resilience, maintainability, and autonomous operational awareness.</div><div class="term-field"><b>Related Components</b>Observability, Telemetry, Capability Health</div><div class="term-field"><b>Referenced</b>#022</div></div>
+<div class="letter-divider">T</div>
+<div class="term-card"><div class="term-name">Telemetry</div><div class="term-field"><b>Definition</b>The systematic collection of operational metrics describing platform behaviour.</div><div class="term-field"><b>Architectural Purpose</b>Supports diagnostics, optimization, and engineering analysis.</div><div class="term-field"><b>Related Components</b>Observability, Diagnostics</div><div class="term-field"><b>Referenced</b>#021</div></div>
+<div class="term-card"><div class="term-name">Trust Framework</div><div class="term-field"><b>Definition</b>A collection of architectural policies governing verification, validation, provenance, and confidence throughout the platform.</div><div class="term-field"><b>Architectural Purpose</b>Ensures trustworthy cognition.</div><div class="term-field"><b>Related Components</b>Reflection Layer, Acceptance Testing, Knowledge Engine</div><div class="term-field"><b>Referenced</b>#016</div></div>
+<div class="letter-divider">V</div>
+<div class="term-card"><div class="term-name">Vertical Slice</div><div class="term-field"><b>Definition</b>A complete end-to-end implementation demonstrating the interaction of every architectural layer required to execute a single capability.</div><div class="term-field"><b>Architectural Purpose</b>Validates architectural assumptions before large-scale implementation.</div><div class="term-field"><b>Related Components</b>Capability Registry, Execution Engine, Knowledge Engine</div><div class="term-field"><b>Referenced</b>#013</div></div>
+</div>
+
+      <div class="section">
+        <h3>Glossary Relationships</h3>
+        <div class="concept-block"><span class="node">Capability</span>
+        <span class="arrow">↓</span>
+<span class="node">Execution Engine · Capability Registry</span>
+        <span class="arrow">↓</span>
+<span class="node">Reflection Layer</span>
+        <span class="arrow">↓</span>
+<span class="node">Knowledge Engine → Knowledge Provider → Canonical Data Model</span>
+        <span class="arrow">↓</span>
+<span class="node">Trust Framework → Acceptance Tests</span></div>
+      </div>
+
+
+      <div class="closing-remarks">
+        <div class="cr-tag">// Closing Remarks</div>
+        <p>The terminology defined within this glossary forms the architectural vocabulary of Jaspa OS Engineering Notebook – Volume I. Consistent language enables consistent engineering.</p>
+        <p>As the platform evolves in future volumes, new concepts may be introduced, but the definitions established here provide the conceptual foundation upon which the remainder of the architecture is built.</p>
+      </div>
+
+
+      <div class="page-stamp">
+        <span>Appendix A</span><span class="dot">·</span><span>Page 38 of 72</span><span class="dot">·</span><span>Version 1.0</span>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="turn-wrap">
+    <a href="engineering_log_037.html" class="turn-btn"><span class="flip-icon">←</span> Turn Page</a>
+    <a href="appendix_b.html" class="turn-btn">Turn Page <span class="flip-icon">→</span></a>
+    
+  </div>
+
+  <div class="bottom-close">
+    <a href="blogs.html#ai"><span class="close-icon">✕</span> Close Notebook</a>
+  </div>
+
+</body>
+</html>

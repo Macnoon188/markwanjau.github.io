@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Engineering Log #010 — The Self-Healing Kernel | Jaspa OS v2.0 Engineering Journal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,400;1,8..60,500&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#f3ecd9; --paper-edge:#e7dcc0; --ink:#23241f; --ink-soft:#4a4a3f; --ink-faint:#8a8672;
+    --rule:#c9bd9c; --accent:#8a3324; --accent-2:#3f5c4a; --accent-blue:#3a5f7d; --stamp:#6b6350;
+    --bar-fill:#3f5c4a; --bar-empty:#d8cead;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #1c1a15; }
+  body { font-family: 'Source Serif 4', Georgia, serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
+  .exit-strip { background: #14120e; border-bottom: 1px solid #2a271f; padding: 0.7rem 1.5rem; display: flex; justify-content: space-between; align-items: center; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 0.5px; }
+  .exit-strip a { color: #a8a290; text-decoration: none; transition: color 0.2s; }
+  .exit-strip a:hover { color: #f3ecd9; }
+  .exit-strip .vol-tag { color: #6b6350; text-transform: uppercase; letter-spacing: 2px; }
+  .notebook-stage { min-height: calc(100vh - 46px); display: flex; justify-content: center; padding: 3rem 1.25rem 2rem; background: radial-gradient(ellipse at 50% -10%, #2a2620 0%, transparent 60%), #1c1a15; }
+  .page { position: relative; width: 100%; max-width: 760px; background: var(--paper); box-shadow: 0 1px 0 rgba(255,255,255,0.4) inset, 0 30px 60px -20px rgba(0,0,0,0.6), 0 0 0 1px var(--paper-edge); border-radius: 2px; padding: 3.5rem 3.25rem 2.75rem; }
+  .page::before { content: ''; position: absolute; inset: 0; background-image: repeating-linear-gradient(180deg, transparent 0px, transparent 31px, rgba(140,130,95,0.07) 32px); pointer-events: none; border-radius: 2px; }
+  .page::after { content: ''; position: absolute; top: 0; bottom: 0; left: 2.25rem; width: 1px; background: rgba(176,72,63,0.28); pointer-events: none; }
+  .page > * { position: relative; z-index: 1; }
+  @media (max-width: 640px) { .page { padding: 2.5rem 1.5rem 2rem; } .page::after { left: 1.1rem; } }
+  .masthead { text-align: center; padding-bottom: 1.5rem; margin-bottom: 2.25rem; border-bottom: 1px solid var(--rule); }
+  .masthead .journal-name { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 3px; text-transform: uppercase; color: var(--stamp); }
+  .masthead .journal-vol { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 2px; color: var(--ink-faint); margin-top: 0.3rem; }
+  .log-header { margin-bottom: 1.75rem; }
+  .log-number { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); font-weight: 700; margin-bottom: 0.4rem; }
+  .log-title { font-family: 'Source Serif 4', Georgia, serif; font-weight: 600; font-size: 1.9rem; line-height: 1.2; color: var(--ink); margin: 0 0 0.6rem; }
+  .log-kicker { font-family: 'Source Serif 4', Georgia, serif; font-style: italic; font-size: 1rem; color: var(--accent-2); margin-bottom: 0; }
+  .field-table { margin-top: 1.75rem; border-top: 1px dashed var(--rule); }
+  .field-row { display: flex; gap: 1.25rem; padding: 0.65rem 0; border-bottom: 1px dashed var(--rule); }
+  .field-label { flex: 0 0 150px; font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; letter-spacing: 1.5px; text-transform: uppercase; color: var(--stamp); padding-top: 0.15rem; }
+  .field-value { flex: 1; font-size: 0.98rem; color: var(--ink-soft); line-height: 1.6; }
+  @media (max-width: 640px) { .field-row { flex-direction: column; gap: 0.2rem; } .field-label { flex: none; } }
+  .section { margin: 2.5rem 0; }
+  .section h2 { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; letter-spacing: 2px; text-transform: uppercase; color: var(--accent-2); font-weight: 700; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--rule); }
+  .section h3 { font-family: 'Source Serif 4', Georgia, serif; font-style: italic; font-weight: 600; font-size: 1.15rem; color: var(--ink); margin: 1.5rem 0 0.75rem; }
+  .section p { font-size: 1.03rem; line-height: 1.85; color: var(--ink); margin: 0 0 1rem; }
+  .drop-line { font-style: italic; color: var(--accent); font-weight: 600; border-left: 3px solid var(--accent); padding-left: 1rem; margin: 1.5rem 0; }
+  ul.plain-list { margin: 0 0 1rem; padding-left: 1.3rem; }
+  ul.plain-list li { font-size: 1rem; line-height: 1.75; color: var(--ink); margin-bottom: 0.4rem; }
+  .concept-block { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; line-height: 1.75; color: var(--ink-soft); background: rgba(176,72,63,0.05); border: 1px dashed var(--rule); padding: 1.4rem 1rem; margin: 1.5rem 0; text-align: center; white-space: pre; overflow-x: auto; }
+  .concept-block .arrow { color: var(--accent); font-weight: 700; }
+  .concept-block .node { color: var(--ink); font-weight: 600; }
+  .principle-plaque { margin: 1.5rem 0; border: 1px solid var(--ink); border-radius: 3px; padding: 1.25rem 1.5rem; background: rgba(255,255,255,0.3); text-align: center; }
+  .principle-plaque .pl-tag { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 2px; text-transform: uppercase; color: var(--stamp); margin-bottom: 0.6rem; }
+  .principle-plaque .pl-title { font-family: 'Source Serif 4', Georgia, serif; font-weight: 700; font-style: italic; font-size: 1.2rem; color: var(--accent); margin: 0; }
+  .adr-block { margin: 1.5rem 0; border: 1px solid var(--rule); border-radius: 3px; overflow: hidden; }
+  .adr-header { background: rgba(176,72,63,0.08); padding: 0.6rem 1.1rem; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 1px; text-transform: uppercase; color: var(--accent); border-bottom: 1px solid var(--rule); display: flex; justify-content: space-between; }
+  .adr-body { padding: 1.1rem 1.4rem; background: rgba(255,255,255,0.25); }
+  .adr-body h4 { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 1px; text-transform: uppercase; color: var(--accent-2); margin: 0.9rem 0 0.4rem; }
+  .adr-body h4:first-child { margin-top: 0; }
+  .adr-body p { font-size: 0.95rem; margin: 0 0 0.5rem; }
+  .marginal-note { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--stamp); letter-spacing: 0.5px; text-transform: uppercase; margin: 0.4rem 0 1.5rem; padding-left: 0.9rem; border-left: 2px solid var(--rule); }
+  .lessons { list-style: none; padding: 0; margin: 0.5rem 0 0; }
+  .lessons li { position: relative; padding: 0.55rem 0 0.55rem 1.6rem; font-size: 0.98rem; line-height: 1.65; color: var(--ink); border-bottom: 1px dotted var(--rule); }
+  .lessons li:last-child { border-bottom: none; }
+  .lessons li::before { content: '—'; position: absolute; left: 0; color: var(--accent); font-weight: 700; }
+  .snapshot-box { margin: 1.5rem 0; border: 1px solid var(--ink); border-radius: 3px; padding: 1.4rem 1.6rem; background: rgba(255,255,255,0.3); }
+  .snapshot-box .snap-title { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 2px; text-transform: uppercase; color: var(--ink); font-weight: 700; margin-bottom: 1rem; padding-bottom: 0.6rem; border-bottom: 1px dashed var(--rule); }
+  .snap-row { display: flex; gap: 1.25rem; padding: 0.4rem 0; font-size: 0.92rem; }
+  .snap-row .snap-label { flex: 0 0 150px; font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; letter-spacing: 1px; text-transform: uppercase; color: var(--stamp); padding-top: 0.1rem; }
+  .snap-row .snap-value { flex: 1; color: var(--ink); }
+  .snap-checks { list-style: none; padding: 0; margin: 0; }
+  .snap-checks li { font-size: 0.92rem; color: var(--ink); padding: 0.25rem 0; }
+  .snap-checks li::before { content: '✓ '; color: var(--accent-2); font-weight: 700; }
+  .snap-stats { display: flex; gap: 2rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--rule); flex-wrap: wrap; }
+  .snap-stat { text-align: left; }
+  .snap-stat .stat-num { font-family: 'JetBrains Mono', monospace; font-size: 1.4rem; font-weight: 700; color: var(--accent-2); display: block; }
+  .snap-stat .stat-label { font-family: 'JetBrains Mono', monospace; font-size: 0.64rem; letter-spacing: 1px; text-transform: uppercase; color: var(--stamp); }
+  .state-panel { margin-top: 3rem; padding-top: 2rem; border-top: 2px solid var(--ink); }
+  .state-panel .state-title { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; letter-spacing: 3px; text-transform: uppercase; color: var(--ink); font-weight: 700; margin-bottom: 0.25rem; }
+  .state-panel .state-sub { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--stamp); margin-bottom: 1.5rem; }
+  .gauge-row { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 0.55rem 0; }
+  .gauge-label { font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; color: var(--ink-soft); flex: 0 0 160px; }
+  .gauge-bar { flex: 1; font-family: 'JetBrains Mono', monospace; font-size: 0.95rem; letter-spacing: 1px; text-align: right; }
+  .gauge-bar .fill { color: var(--bar-fill); }
+  .gauge-bar .empty { color: var(--bar-empty); }
+  .gauge-pct { flex: 0 0 42px; text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--stamp); }
+  @media (max-width: 640px) { .gauge-row { flex-wrap: wrap; } .gauge-label { flex: 1 1 100%; } .gauge-pct { display:none; } }
+  .next-question { margin: 2.5rem 0 0.5rem; padding: 1.5rem 1.6rem; background: rgba(63,92,74,0.06); border: 1px solid rgba(63,92,74,0.3); border-radius: 3px; }
+  .next-question .nq-tag { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 2px; text-transform: uppercase; color: var(--accent-2); margin-bottom: 0.75rem; }
+  .next-question p { font-size: 0.98rem; line-height: 1.75; color: var(--ink); margin: 0 0 0.75rem; }
+  .next-question p:last-child { margin-bottom: 0; }
+  .page-stamp { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--rule); display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem 1.4rem; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 1px; text-transform: uppercase; color: var(--stamp); }
+  .page-stamp .dot { color: var(--rule); }
+  .turn-wrap { max-width: 760px; width: 100%; display: flex; justify-content: space-between; margin: 1.25rem auto 0; padding: 0 0.25rem; }
+  .turn-btn { display: inline-flex; align-items: center; gap: 0.55rem; background: #14120e; border: 1px solid #3a3628; color: #e6dfc7; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; letter-spacing: 1.5px; text-transform: uppercase; text-decoration: none; padding: 0.7rem 1.3rem; border-radius: 3px; transition: background 0.2s, border-color 0.2s, transform 0.15s; }
+  .turn-btn:hover { background: #221f18; border-color: var(--accent); transform: translateX(3px); }
+  .turn-btn .flip-icon { font-size: 1rem; transform: translateY(-1px); }
+  .turn-btn.disabled { opacity: 0.35; pointer-events: none; }
+  .bottom-close { max-width: 760px; margin: 1.75rem auto 0; padding: 0 0.25rem; text-align: center; }
+  .bottom-close a { display: inline-flex; align-items: center; gap: 0.5rem; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 1.5px; text-transform: uppercase; color: #a8a290; text-decoration: none; padding: 0.6rem 0; transition: color 0.2s; }
+  .bottom-close a:hover { color: #f3ecd9; }
+  .bottom-close .close-icon { font-size: 0.85rem; }
+
+  .ref-table { width:100%; border-collapse:collapse; margin:1.25rem 0; font-size:0.88rem; }
+  .ref-table th, .ref-table td { border:1px solid var(--rule); padding:0.5rem 0.7rem; text-align:left; vertical-align:top; }
+  .ref-table th { background:rgba(176,72,63,0.08); font-family:'JetBrains Mono',monospace; font-size:0.64rem; letter-spacing:1px; text-transform:uppercase; color:var(--accent-2); }
+  .ref-table td { color:var(--ink); }
+  .term-card { margin:1.1rem 0; padding:1rem 1.2rem; border:1px solid var(--rule); border-radius:3px; background:rgba(255,255,255,0.28); }
+  .term-card .term-name { font-family:'Source Serif 4',Georgia,serif; font-weight:700; font-style:italic; font-size:1.08rem; color:var(--accent); margin:0 0 0.5rem; }
+  .term-card .term-field { font-size:0.9rem; margin:0.35rem 0; color: var(--ink); }
+  .term-card .term-field b { font-family:'JetBrains Mono',monospace; font-size:0.63rem; letter-spacing:1px; text-transform:uppercase; color:var(--stamp); display:block; margin-bottom:0.1rem; font-style:normal; }
+  .letter-divider { font-family:'JetBrains Mono',monospace; font-size:1.3rem; font-weight:700; color:var(--accent); border-bottom:2px solid var(--ink); padding-bottom:0.3rem; margin:2.25rem 0 1rem; letter-spacing:1px; }
+  .mini-block { margin:1rem 0; border:1px solid var(--rule); border-radius:3px; overflow:hidden; }
+  .mini-head { background:rgba(63,92,74,0.08); padding:0.55rem 1rem; font-family:'JetBrains Mono',monospace; font-size:0.7rem; letter-spacing:1px; text-transform:uppercase; color:var(--accent-2); border-bottom:1px solid var(--rule); display:flex; justify-content:space-between; }
+  .mini-body { padding:0.85rem 1.1rem; background:rgba(255,255,255,0.22); font-size:0.92rem; }
+  .mini-body p { margin:0 0 0.4rem; }
+  .mini-body .mb-label { font-family:'JetBrains Mono',monospace; font-size:0.62rem; letter-spacing:1px; text-transform:uppercase; color:var(--stamp); margin:0.5rem 0 0.1rem; }
+  .mini-body .mb-label:first-child { margin-top:0; }
+  .stat-strip { display:flex; flex-wrap:wrap; gap:1.75rem; margin:1.25rem 0; padding:1rem 1.2rem; border:1px solid var(--ink); border-radius:3px; background:rgba(255,255,255,0.3); }
+  .stat-strip .stat { text-align:left; }
+  .stat-strip .stat .n { font-family:'JetBrains Mono',monospace; font-size:1.3rem; font-weight:700; color:var(--accent-2); display:block; }
+  .stat-strip .stat .l { font-family:'JetBrains Mono',monospace; font-size:0.6rem; letter-spacing:1px; text-transform:uppercase; color:var(--stamp); }
+  .closing-remarks { margin:2.5rem 0 0.5rem; padding:1.5rem 1.6rem; background:rgba(63,92,74,0.06); border:1px solid rgba(63,92,74,0.3); border-radius:3px; }
+  .closing-remarks .cr-tag { font-family:'JetBrains Mono',monospace; font-size:0.66rem; letter-spacing:2px; text-transform:uppercase; color:var(--accent-2); margin-bottom:0.75rem; }
+  .closing-remarks p { font-size:0.98rem; line-height:1.75; color:var(--ink); margin:0 0 0.75rem; }
+  .closing-remarks p:last-child { margin-bottom:0; }
+  .phase-block { margin:1.5rem 0; border:1px solid var(--rule); border-radius:3px; overflow:hidden; }
+  .phase-head { background:rgba(176,72,63,0.08); padding:0.65rem 1.1rem; font-family:'JetBrains Mono',monospace; font-size:0.72rem; letter-spacing:1px; text-transform:uppercase; color:var(--accent); border-bottom:1px solid var(--rule); display:flex; justify-content:space-between; }
+  .phase-body { padding:1rem 1.3rem; background:rgba(255,255,255,0.25); }
+  .phase-body h4 { font-family:'JetBrains Mono',monospace; font-size:0.68rem; letter-spacing:1px; text-transform:uppercase; color:var(--accent-2); margin:0.8rem 0 0.35rem; }
+  .phase-body h4:first-child { margin-top:0; }
+  .phase-body p { font-size:0.92rem; margin:0 0 0.5rem; }
+
+  .code-block{font-family:'JetBrains Mono',monospace;font-size:.78rem;line-height:1.7;color:var(--ink);background:rgba(63,92,74,0.07);border-left:3px solid var(--accent-2);padding:1rem 1.2rem;margin:1.25rem 0;white-space:pre;overflow-x:auto}
+  .concept-block{display:flex;justify-content:center;text-align:left}
+  .concept-block .node{display:block;text-align:left;font-weight:500}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:1.25rem 0}
+  .two-col .col{border:1px solid var(--rule);border-radius:3px;padding:.9rem 1.1rem;background:rgba(255,255,255,0.28)}
+  .two-col .col h4{font-family:'JetBrains Mono',monospace;font-size:.68rem;letter-spacing:1px;text-transform:uppercase;color:var(--accent-2);margin:0 0 .5rem}
+  .two-col .col ul{margin:0;padding-left:1.1rem}
+  .goal{margin:.9rem 0}.goal b{font-family:'JetBrains Mono',monospace;font-size:.74rem;letter-spacing:1px;text-transform:uppercase;color:var(--accent);display:block}
+  .section .obs{font-size:1rem}
+  @media(max-width:640px){.two-col{grid-template-columns:1fr}}
+  .exit-strip{position:relative}
+  .jump-nav{position:relative}
+  .jump-toggle{background:none;border:none;color:#a8a290;font-family:'JetBrains Mono',monospace;font-size:0.72rem;letter-spacing:0.5px;cursor:pointer;padding:0;transition:color .2s}
+  .jump-toggle:hover,.jump-toggle.open{color:#f3ecd9}
+  .jump-menu{display:none;position:absolute;top:calc(100% + 10px);left:50%;transform:translateX(-50%);background:#1c1a15;border:1px solid #3a3628;border-radius:6px;padding:.5rem 0;min-width:320px;max-height:70vh;overflow-y:auto;box-shadow:0 20px 40px -10px rgba(0,0,0,.7);z-index:50}
+  .jump-menu.open{display:block}
+  .jump-part{font-family:'JetBrains Mono',monospace;font-size:.62rem;letter-spacing:1.5px;text-transform:uppercase;color:#6b6350;padding:.6rem 1.1rem .3rem;border-top:1px solid #2a271f}
+  .jump-part:first-child{border-top:none}
+  .jump-menu a,.jump-menu span.soon{display:block;padding:.4rem 1.1rem;font-family:'JetBrains Mono',monospace;font-size:.78rem;color:#d8d2bc;text-decoration:none}
+  .jump-menu a:hover{background:#262319;color:#f3ecd9}
+  .jump-menu a.current{color:#b0483f;font-weight:700}
+  .jump-menu span.soon{color:#6b6350}
+  .jump-menu a.toc-link{border-top:1px solid #2a271f;margin-top:.3rem;padding-top:.6rem;color:#8a8672}
+  @media(max-width:640px){.jump-menu{min-width:260px}.exit-strip .vol-tag{display:none}}
+  .toc-part{margin:2rem 0}
+  .toc-part-title{font-family:'JetBrains Mono',monospace;font-size:.78rem;letter-spacing:2px;text-transform:uppercase;color:var(--accent-2);font-weight:700;padding-bottom:.5rem;border-bottom:1px solid var(--rule);margin-bottom:.5rem}
+  .toc-entry{display:flex;align-items:baseline;gap:.8rem;padding:.55rem 0;border-bottom:1px dotted var(--rule)}
+  .toc-num{flex:0 0 3.2rem;font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--accent);font-weight:700}
+  .toc-entry .title{flex:0 1 auto;font-size:1rem}
+  .toc-entry a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--accent)}
+  .toc-entry a:hover{color:var(--accent)}
+  .toc-dots{flex:1;border-bottom:1px dotted var(--rule);transform:translateY(-4px)}
+  .status-tag{font-family:'JetBrains Mono',monospace;font-size:.62rem;letter-spacing:1px;text-transform:uppercase;color:var(--accent-2)}
+  .toc-entry.pending .title,.toc-entry.pending .toc-num{color:var(--ink-faint)}
+  .toc-entry.pending .status-tag{color:var(--ink-faint)}
+</style>
+</head>
+<body>
+  <div class="exit-strip">
+    <a href="projects.html#ai-cognitive">← Close Notebook</a>
+    <div class="jump-nav">
+      <button class="jump-toggle" onclick="toggleJumpMenu(this)">📖 Jump to Page ▾</button>
+      <div class="jump-menu" id="jumpMenu">
+        <div class="jump-part">Volume II — Front Matter</div>
+        <a href="v2_journal_frontmatter.html">Cover &amp; Table of Contents</a>
+        <div class="jump-part">Part I — From Cognitive Platform to Cognitive OS</div>
+        <a href="v2_engineering_log_001.html">#001 Why Jaspa Changed</a>
+        <a href="v2_engineering_log_002.html">#002 Lessons from Version 1</a>
+        <a href="v2_engineering_log_003.html">#003 The Capability Layer</a>
+        <a href="v2_engineering_log_004.html">#004 Evolution of the Architecture</a>
+        <div class="jump-part">Part II — Kernel Architecture</div>
+        <a href="v2_engineering_log_005.html">#005 Kernel Responsibilities</a>
+        <a href="v2_engineering_log_006.html">#006 Kernel Boot Sequence</a>
+        <a href="v2_engineering_log_007.html" class="current">#007 Configuration System</a>
+        <a href="notebook_volumes.html" class="toc-link">📚 All Volumes</a>
+        <a href="jaspa_os_journal_frontmatter.html" class="toc-link">📓 Volume I — Table of Contents</a>
+      </div>
+    </div>
+    <span class="vol-tag">Jaspa OS · Engineering Journal · Vol. II</span>
+  </div>
+    <div class="notebook-stage">
+    <div class="page">
+      <div class="masthead">
+        <div class="journal-name">Jaspa OS v2.0 — Cognitive Operating System</div>
+        <div class="journal-vol">Engineering Journal · Volume II</div>
+      </div>
+      <div class="log-header">
+        <div class="log-number">Engineering Log #010 · Chapter 10</div>
+        <h1 class="log-title">The Self-Healing Kernel</h1>
+        <p class="log-kicker">From detecting failures to diagnosing, recovering and adapting — without waiting for an operator.</p>
+        <div class="field-table">
+          <div class="field-row"><div class="field-label">Date</div><div class="field-value">22 July 2026</div></div>
+          <div class="field-row"><div class="field-label">Part</div><div class="field-value">Part II — Kernel Architecture</div></div>
+          <div class="field-row"><div class="field-label">Objective</div><div class="field-value">Document the Self-Healing Kernel: failure classification, recovery policies, escalation and verification.</div></div>
+        </div>
+      </div>
+      <div class="section">
+        <h2>Abstract</h2>
+        <p>Reliability has traditionally been achieved through redundancy, monitoring, and human intervention. Conventional systems detect failures, generate alerts, and rely upon administrators to restore normal operation.</p><p>Jaspa introduces a different philosophy.</p><p>Rather than merely reporting operational faults, the platform actively attempts to diagnose, isolate, and recover from failures while execution continues. This capability transforms the kernel from a passive coordinator into an adaptive operating environment capable of maintaining its own operational health.</p><p>The Self-Healing Kernel represents one of the defining architectural innovations of Jaspa Version 3. By integrating diagnostics, policy enforcement, telemetry, provider health monitoring, and automated recovery into the execution lifecycle, the platform minimizes downtime while improving resilience and operational continuity.</p><p>This chapter documents the architecture, recovery model, decision-making process, and engineering principles underlying the Self-Healing Kernel.</p>
+      </div>
+      <div class="section">
+        <h2>10.1 Motivation</h2>
+        <p>As Jaspa evolved beyond a single-provider architecture, failures became increasingly complex.</p><p>Examples include:</p><ul class="plain-list"><li>Provider outages</li><li>Network interruptions</li><li>Invalid configuration</li><li>Expired credentials</li><li>MCP server failures</li><li>Memory exhaustion</li><li>Execution deadlocks</li><li>Transport interruptions</li></ul><p>Stopping execution whenever a fault occurred was no longer acceptable.</p><p class="drop-line">The platform required autonomous recovery mechanisms.</p>
+      </div>
+      <div class="section">
+        <h2>10.2 From Monitoring to Recovery</h2>
+        <p>Traditional systems follow this pattern.</p><div class="concept-block"><span class="node">Failure
+    │
+    ▼
+Monitoring
+    │
+    ▼
+Alert
+    │
+    ▼
+Administrator
+    │
+    ▼
+Recovery</span></div><p>Jaspa introduces an additional stage.</p><div class="concept-block"><span class="node">Failure
+    │
+    ▼
+Diagnostics
+    │
+    ▼
+Recovery Engine
+    │
+    ▼
+Recovery Successful?
+    │
+ ┌──┴─────────┐
+ │            │
+ ▼            ▼
+Continue    Notify Operator</span></div><p class="drop-line">Human intervention becomes the exception rather than the default response.</p>
+      </div>
+      <div class="section">
+        <h2>10.3 Architectural Position</h2>
+        <p>The Self-Healing Engine is integrated directly into the kernel.</p><div class="concept-block"><span class="node">                      Jaspa Kernel
+                           │
+       ┌───────────────────┼───────────────────┐
+       │                   │                   │
+Capability Manager   Execution Engine   Diagnostics
+       │                   │                   │
+       └───────────────────┼───────────────────┘
+                           │
+                           ▼
+                   Self-Healing Engine
+                           │
+                           ▼
+                    Recovery Policies</span></div><p class="drop-line">Recovery becomes part of normal execution rather than an external process.</p>
+      </div>
+      <div class="section">
+        <h2>10.4 Core Responsibilities</h2>
+        <p>The Self-Healing Kernel is responsible for:</p><ul class="plain-list"><li>Failure detection</li><li>Root cause analysis</li><li>Recovery selection</li><li>Provider failover</li><li>Service restart</li><li>Registry reconstruction</li><li>Configuration reload</li><li>Health verification</li><li>Recovery logging</li><li>Escalation</li></ul><p>These responsibilities operate continuously throughout platform execution.</p>
+      </div>
+      <div class="section">
+        <h2>10.5 Recovery Philosophy</h2>
+        <p>Five engineering principles govern recovery.</p><div class="goal"><b>Detect Early</b>Failures should be identified before cascading through the platform.</div><div class="goal"><b>Isolate Faults</b>Failures should remain localized whenever possible.</div><div class="goal"><b>Recover Automatically</b>Routine failures should not require operator intervention.</div><div class="goal"><b>Preserve State</b>Recovery should minimize disruption to executing workflows.</div><div class="goal"><b>Escalate Only When Necessary</b>Human intervention is reserved for failures beyond policy-defined recovery limits.</div>
+      </div>
+      <div class="section">
+        <h2>10.6 Recovery Lifecycle</h2>
+        <p>Every recovery follows a standardized workflow.</p><div class="concept-block"><span class="node">Failure Detected
+        │
+        ▼
+Diagnostics
+        │
+        ▼
+Classification
+        │
+        ▼
+Recovery Policy
+        │
+        ▼
+Recovery Action
+        │
+        ▼
+Verification
+        │
+        ▼
+Operational</span></div><p class="drop-line">This deterministic lifecycle simplifies debugging and auditing.</p>
+      </div>
+      <div class="section">
+        <h2>10.7 Failure Classification</h2>
+        <p>The Recovery Engine categorizes failures before selecting a response.</p><table class="ref-table"><tr><th>Category</th><th>Examples</th></tr><tr><td>Configuration</td><td>Invalid YAML, missing settings</td></tr><tr><td>Provider</td><td>API unavailable, authentication failure</td></tr><tr><td>Network</td><td>DNS, connectivity, latency</td></tr><tr><td>Capability</td><td>Registration errors, dependency failures</td></tr><tr><td>Resource</td><td>Memory exhaustion, thread limits</td></tr><tr><td>Transport</td><td>WebSocket, HTTP, MCP interruption</td></tr><tr><td>Internal</td><td>Exceptions, logic errors</td></tr></table><p class="drop-line">Classification ensures the appropriate recovery strategy is selected.</p>
+      </div>
+      <div class="section">
+        <h2>10.8 Recovery Policies</h2>
+        <p>Recovery behavior is defined declaratively.</p><p>Example:</p><div class="code-block">recovery:
+  retries: 3
+  provider_failover: true
+  restart_failed_services: true
+  escalate_after: 5
+  diagnostics: enabled</div><p class="drop-line">Policies separate recovery behavior from implementation.</p>
+      </div>
+      <div class="section">
+        <h2>10.9 Provider Failover</h2>
+        <p>When a provider becomes unavailable:</p><div class="concept-block"><span class="node">Gemini
+   │
+Failure
+   │
+   ▼
+Provider Router
+   │
+   ▼
+Groq
+   │
+   ▼
+Continue Execution</span></div><p class="drop-line">Execution resumes with minimal disruption.</p>
+      </div>
+      <div class="section">
+        <h2>10.10 Capability Recovery</h2>
+        <p>Capabilities may also recover independently.</p><div class="concept-block"><span class="node">Capability Failure
+        │
+        ▼
+Unload Capability
+        │
+        ▼
+Reinitialize
+        │
+        ▼
+Health Check
+        │
+        ▼
+Active</span></div><p class="drop-line">Kernel stability is preserved even when individual capabilities fail.</p>
+      </div>
+      <div class="section">
+        <h2>10.11 Registry Reconstruction</h2>
+        <p>If registry corruption occurs:</p><div class="concept-block"><span class="node">Registry Failure
+       │
+       ▼
+Manifest Scan
+       │
+       ▼
+Rebuild Registry
+       │
+       ▼
+Validation
+       │
+       ▼
+Resume Operation</span></div><p class="drop-line">This eliminates the need for complete platform restarts in many scenarios.</p>
+      </div>
+      <div class="section">
+        <h2>10.12 Configuration Recovery</h2>
+        <p>Configuration errors detected during runtime may trigger reload operations.</p><div class="concept-block"><span class="node">Configuration Changed
+         │
+         ▼
+Validation
+         │
+         ▼
+Reload
+         │
+         ▼
+Continue</span></div><p class="drop-line">Critical configuration failures still require controlled restart.</p>
+      </div>
+      <div class="section">
+        <h2>10.13 Diagnostics Integration</h2>
+        <p>Diagnostics continuously provide health information.</p><div class="concept-block"><span class="node">Telemetry
+     │
+     ▼
+Diagnostics
+     │
+     ▼
+Recovery Engine</span></div><p class="drop-line">Recovery decisions rely upon observable platform state rather than assumptions.</p>
+      </div>
+      <div class="section">
+        <h2>10.14 Telemetry Feedback</h2>
+        <p>Recovery effectiveness is continuously measured.</p><p>Metrics include:</p><ul class="plain-list"><li>Recovery duration</li><li>Retry count</li><li>Success rate</li><li>Escalation frequency</li><li>Provider reliability</li><li>Capability stability</li></ul><p>Historical telemetry informs future optimization.</p>
+      </div>
+      <div class="section">
+        <h2>10.15 Event-Driven Recovery</h2>
+        <p>Every recovery operation generates platform events.</p><div class="concept-block"><span class="node">Failure
+    │
+    ▼
+Recovery Started
+    │
+    ▼
+Recovery Completed
+    │
+    ▼
+Health Restored</span></div><p class="drop-line">Events improve traceability throughout the recovery lifecycle.</p>
+      </div>
+      <div class="section">
+        <h2>10.16 Escalation Model</h2>
+        <p>Not every failure can be resolved automatically.</p><div class="concept-block"><span class="node">Failure
+    │
+    ▼
+Recovery Attempt
+
+    │
+
+Successful?
+
+ ├── Yes → Continue
+
+ └── No
+        │
+        ▼
+Operator Notification</span></div><p class="drop-line">Escalation occurs only after policy-defined recovery attempts have been exhausted.</p>
+      </div>
+      <div class="section">
+        <h2>10.17 Example Recovery Log</h2>
+        <div class="code-block">[RECOVERY] Provider Failure Detected
+[RECOVERY] Selecting Fallback Provider
+[RECOVERY] Groq Activated
+[RECOVERY] Health Verification Passed
+[RECOVERY] Execution Resumed</div><p class="drop-line">Recovery logs become part of the platform audit trail.</p>
+      </div>
+      <div class="section">
+        <h2>10.18 Self-Healing State Machine</h2>
+        <div class="concept-block"><span class="node">Healthy
+    │
+    ▼
+Failure Detected
+    │
+    ▼
+Diagnosing
+    │
+    ▼
+Recovering
+    │
+    ▼
+Verifying
+    │
+ ┌──┴───────────┐
+ │              │
+ ▼              ▼
+Healthy     Escalated</span></div><p class="drop-line">Every transition is deterministic and observable.</p>
+      </div>
+      <div class="section">
+        <h2>10.19 Comparison with Traditional Systems</h2>
+        <table class="ref-table"><tr><th>Traditional Platform</th><th>Jaspa Self-Healing Kernel</th></tr><tr><td>Monitoring only</td><td>Monitoring and recovery</td></tr><tr><td>Manual failover</td><td>Automatic failover</td></tr><tr><td>Restart entire application</td><td>Recover individual subsystem</td></tr><tr><td>Administrator investigates</td><td>Diagnostics classify failure</td></tr><tr><td>Fixed execution path</td><td>Adaptive recovery workflow</td></tr><tr><td>Reactive maintenance</td><td>Proactive resilience</td></tr></table><p class="drop-line">The architectural objective shifts from fault detection to operational continuity.</p>
+      </div>
+      <div class="section">
+        <h2>10.20 Future Evolution</h2>
+        <p>Future versions may introduce:</p><ul class="plain-list"><li>Predictive failure analysis</li><li>Machine learning-assisted recovery</li><li>Distributed recovery coordination</li><li>Autonomous configuration repair</li><li>Adaptive policy tuning</li><li>Cluster-wide self-healing</li><li>Cross-node workload migration</li></ul><p>These capabilities extend the recovery model without altering the underlying architecture.</p>
+      </div>
+      <div class="section">
+        <h2>Self-Healing Architecture</h2>
+        <div class="concept-block"><span class="node">                 Failure
+                    │
+                    ▼
+             Diagnostics Engine
+                    │
+                    ▼
+           Failure Classification
+                    │
+                    ▼
+             Recovery Policies
+                    │
+       ┌────────────┼────────────┐
+       │            │            │
+Restart Service  Reload Config  Switch Provider
+       │            │            │
+       └────────────┼────────────┘
+                    ▼
+            Health Verification
+                    │
+                    ▼
+            Operational State</span></div>
+      </div>
+      <div class="section">
+        <h2>Summary</h2>
+        <p>The Self-Healing Kernel transforms resilience from an operational procedure into a core architectural capability. By integrating diagnostics, policy-driven recovery, provider failover, registry reconstruction, and continuous health verification, Jaspa minimizes service interruption while preserving deterministic execution.</p><p>Rather than simply detecting faults, the kernel actively participates in restoring platform stability, enabling Jaspa to function as a truly adaptive cognitive operating system.</p>
+      </div>
+      <div class="section">
+        <h2>Referenced Chapters</h2>
+        <table class="ref-table"><tr><th>Reference</th></tr><tr><td>Chapter 5 — Kernel Responsibilities</td></tr><tr><td>Chapter 6 — Kernel Boot Sequence</td></tr><tr><td>Chapter 8 — Capability Manager</td></tr><tr><td>Chapter 9 — Execution Engine v2</td></tr><tr><td>Chapter 12 — Provider Router</td></tr><tr><td>Chapter 16 — Provider Health</td></tr><tr><td>Chapter 28 — Observability</td></tr><tr><td>Chapter 31 — Diagnostics</td></tr><tr><td>Chapter 37 — Jaspa OS v3 Architecture</td></tr></table>
+      </div>
+      <div class="section">
+        <h2>Engineering Observations</h2>
+        <p>The Self-Healing Kernel represents the point at which Jaspa evolved beyond a conventional orchestration platform. Recovery became an active responsibility of the operating system rather than an operational task delegated to administrators. This architectural shift not only improves reliability but also establishes the foundation for future autonomous behaviors such as predictive maintenance, distributed recovery, and adaptive optimization. By embedding resilience directly into the kernel, Jaspa ensures that failure handling is consistent, observable, and governed by explicit engineering policies.</p>
+      </div>
+      <div class="closing-remarks">
+        <div class="cr-tag">// Closing Remarks</div>
+        <p>The completion of the Self-Healing Kernel concludes the core kernel architecture introduced in Part II. The platform now possesses deterministic startup, centralized configuration, capability orchestration, structured execution workflows, and autonomous recovery. The following part of this handbook expands outward from the kernel itself to examine the Provider Architecture, where cognitive capabilities are connected to a growing ecosystem of AI models, external services, and execution providers.</p>
+      </div>
+      <div class="page-stamp">
+        <span>Engineering Log #010</span><span class="dot">·</span><span>Page 10</span><span class="dot">·</span><span>Version 2.0</span>
+      </div>
+    </div>
+  </div>
+  <div class="turn-wrap">
+    <a href="v2_engineering_log_009.html" class="turn-btn"><span class="flip-icon">←</span> Turn Page</a>
+    <a href="#" class="turn-btn disabled" aria-disabled="true">Turn Page <span class="flip-icon">→</span></a>
+    <!-- Next: Chapter 8 — Capability Manager (not yet supplied) -->
+  </div>
+  <div class="bottom-close">
+    <a href="projects.html#ai-cognitive"><span class="close-icon">✕</span> Close Notebook</a>
+  </div>
+<script>
+function toggleJumpMenu(btn){
+  var menu=document.getElementById('jumpMenu');
+  menu.classList.toggle('open');btn.classList.toggle('open');
+  document.addEventListener('click',function c(e){
+    if(!btn.contains(e.target)&&!menu.contains(e.target)){menu.classList.remove('open');btn.classList.remove('open');document.removeEventListener('click',c);}
+  });
+}
+</script>
+<script src="v2_nav.js"></script>
+</body>
+</html>

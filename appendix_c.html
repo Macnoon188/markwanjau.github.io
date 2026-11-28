@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Appendix C — Engineering Principles | Jaspa OS Engineering Journal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,400;1,8..60,500&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#f3ecd9; --paper-edge:#e7dcc0; --ink:#23241f; --ink-soft:#4a4a3f; --ink-faint:#8a8672;
+    --rule:#c9bd9c; --accent:#8a3324; --accent-2:#3f5c4a; --accent-blue:#3a5f7d; --stamp:#6b6350;
+    --bar-fill:#3f5c4a; --bar-empty:#d8cead;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #1c1a15; }
+  body { font-family: 'Source Serif 4', Georgia, serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
+  .exit-strip { background: #14120e; border-bottom: 1px solid #2a271f; padding: 0.7rem 1.5rem; display: flex; justify-content: space-between; align-items: center; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 0.5px; }
+  .exit-strip a { color: #a8a290; text-decoration: none; transition: color 0.2s; }
+  .exit-strip a:hover { color: #f3ecd9; }
+  .exit-strip .vol-tag { color: #6b6350; text-transform: uppercase; letter-spacing: 2px; }
+  .notebook-stage { min-height: calc(100vh - 46px); display: flex; justify-content: center; padding: 3rem 1.25rem 2rem; background: radial-gradient(ellipse at 50% -10%, #2a2620 0%, transparent 60%), #1c1a15; }
+  .page { position: relative; width: 100%; max-width: 760px; background: var(--paper); box-shadow: 0 1px 0 rgba(255,255,255,0.4) inset, 0 30px 60px -20px rgba(0,0,0,0.6), 0 0 0 1px var(--paper-edge); border-radius: 2px; padding: 3.5rem 3.25rem 2.75rem; }
+  .page::before { content: ''; position: absolute; inset: 0; background-image: repeating-linear-gradient(180deg, transparent 0px, transparent 31px, rgba(140,130,95,0.07) 32px); pointer-events: none; border-radius: 2px; }
+  .page::after { content: ''; position: absolute; top: 0; bottom: 0; left: 2.25rem; width: 1px; background: rgba(176,72,63,0.28); pointer-events: none; }
+  .page > * { position: relative; z-index: 1; }
+  @media (max-width: 640px) { .page { padding: 2.5rem 1.5rem 2rem; } .page::after { left: 1.1rem; } }
+  .masthead { text-align: center; padding-bottom: 1.5rem; margin-bottom: 2.25rem; border-bottom: 1px solid var(--rule); }
+  .masthead .journal-name { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 3px; text-transform: uppercase; color: var(--stamp); }
+  .masthead .journal-vol { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 2px; color: var(--ink-faint); margin-top: 0.3rem; }
+  .log-header { margin-bottom: 1.75rem; }
+  .log-number { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); font-weight: 700; margin-bottom: 0.4rem; }
+  .log-title { font-family: 'Source Serif 4', Georgia, serif; font-weight: 600; font-size: 1.9rem; line-height: 1.2; color: var(--ink); margin: 0 0 0.6rem; }
+  .log-kicker { font-family: 'Source Serif 4', Georgia, serif; font-style: italic; font-size: 1rem; color: var(--accent-2); margin-bottom: 0; }
+  .field-table { margin-top: 1.75rem; border-top: 1px dashed var(--rule); }
+  .field-row { display: flex; gap: 1.25rem; padding: 0.65rem 0; border-bottom: 1px dashed var(--rule); }
+  .field-label { flex: 0 0 150px; font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; letter-spacing: 1.5px; text-transform: uppercase; color: var(--stamp); padding-top: 0.15rem; }
+  .field-value { flex: 1; font-size: 0.98rem; color: var(--ink-soft); line-height: 1.6; }
+  @media (max-width: 640px) { .field-row { flex-direction: column; gap: 0.2rem; } .field-label { flex: none; } }
+  .section { margin: 2.5rem 0; }
+  .section h2 { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; letter-spacing: 2px; text-transform: uppercase; color: var(--accent-2); font-weight: 700; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--rule); }
+  .section h3 { font-family: 'Source Serif 4', Georgia, serif; font-style: italic; font-weight: 600; font-size: 1.15rem; color: var(--ink); margin: 1.5rem 0 0.75rem; }
+  .section p { font-size: 1.03rem; line-height: 1.85; color: var(--ink); margin: 0 0 1rem; }
+  .drop-line { font-style: italic; color: var(--accent); font-weight: 600; border-left: 3px solid var(--accent); padding-left: 1rem; margin: 1.5rem 0; }
+  ul.plain-list { margin: 0 0 1rem; padding-left: 1.3rem; }
+  ul.plain-list li { font-size: 1rem; line-height: 1.75; color: var(--ink); margin-bottom: 0.4rem; }
+  .concept-block { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; line-height: 1.75; color: var(--ink-soft); background: rgba(176,72,63,0.05); border: 1px dashed var(--rule); padding: 1.4rem 1rem; margin: 1.5rem 0; text-align: center; white-space: pre; overflow-x: auto; }
+  .concept-block .arrow { color: var(--accent); font-weight: 700; }
+  .concept-block .node { color: var(--ink); font-weight: 600; }
+  .principle-plaque { margin: 1.5rem 0; border: 1px solid var(--ink); border-radius: 3px; padding: 1.25rem 1.5rem; background: rgba(255,255,255,0.3); text-align: center; }
+  .principle-plaque .pl-tag { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 2px; text-transform: uppercase; color: var(--stamp); margin-bottom: 0.6rem; }
+  .principle-plaque .pl-title { font-family: 'Source Serif 4', Georgia, serif; font-weight: 700; font-style: italic; font-size: 1.2rem; color: var(--accent); margin: 0; }
+  .adr-block { margin: 1.5rem 0; border: 1px solid var(--rule); border-radius: 3px; overflow: hidden; }
+  .adr-header { background: rgba(176,72,63,0.08); padding: 0.6rem 1.1rem; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 1px; text-transform: uppercase; color: var(--accent); border-bottom: 1px solid var(--rule); display: flex; justify-content: space-between; }
+  .adr-body { padding: 1.1rem 1.4rem; background: rgba(255,255,255,0.25); }
+  .adr-body h4 { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 1px; text-transform: uppercase; color: var(--accent-2); margin: 0.9rem 0 0.4rem; }
+  .adr-body h4:first-child { margin-top: 0; }
+  .adr-body p { font-size: 0.95rem; margin: 0 0 0.5rem; }
+  .marginal-note { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--stamp); letter-spacing: 0.5px; text-transform: uppercase; margin: 0.4rem 0 1.5rem; padding-left: 0.9rem; border-left: 2px solid var(--rule); }
+  .lessons { list-style: none; padding: 0; margin: 0.5rem 0 0; }
+  .lessons li { position: relative; padding: 0.55rem 0 0.55rem 1.6rem; font-size: 0.98rem; line-height: 1.65; color: var(--ink); border-bottom: 1px dotted var(--rule); }
+  .lessons li:last-child { border-bottom: none; }
+  .lessons li::before { content: '—'; position: absolute; left: 0; color: var(--accent); font-weight: 700; }
+  .snapshot-box { margin: 1.5rem 0; border: 1px solid var(--ink); border-radius: 3px; padding: 1.4rem 1.6rem; background: rgba(255,255,255,0.3); }
+  .snapshot-box .snap-title { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 2px; text-transform: uppercase; color: var(--ink); font-weight: 700; margin-bottom: 1rem; padding-bottom: 0.6rem; border-bottom: 1px dashed var(--rule); }
+  .snap-row { display: flex; gap: 1.25rem; padding: 0.4rem 0; font-size: 0.92rem; }
+  .snap-row .snap-label { flex: 0 0 150px; font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; letter-spacing: 1px; text-transform: uppercase; color: var(--stamp); padding-top: 0.1rem; }
+  .snap-row .snap-value { flex: 1; color: var(--ink); }
+  .snap-checks { list-style: none; padding: 0; margin: 0; }
+  .snap-checks li { font-size: 0.92rem; color: var(--ink); padding: 0.25rem 0; }
+  .snap-checks li::before { content: '✓ '; color: var(--accent-2); font-weight: 700; }
+  .snap-stats { display: flex; gap: 2rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--rule); flex-wrap: wrap; }
+  .snap-stat { text-align: left; }
+  .snap-stat .stat-num { font-family: 'JetBrains Mono', monospace; font-size: 1.4rem; font-weight: 700; color: var(--accent-2); display: block; }
+  .snap-stat .stat-label { font-family: 'JetBrains Mono', monospace; font-size: 0.64rem; letter-spacing: 1px; text-transform: uppercase; color: var(--stamp); }
+  .state-panel { margin-top: 3rem; padding-top: 2rem; border-top: 2px solid var(--ink); }
+  .state-panel .state-title { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; letter-spacing: 3px; text-transform: uppercase; color: var(--ink); font-weight: 700; margin-bottom: 0.25rem; }
+  .state-panel .state-sub { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--stamp); margin-bottom: 1.5rem; }
+  .gauge-row { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 0.55rem 0; }
+  .gauge-label { font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; color: var(--ink-soft); flex: 0 0 160px; }
+  .gauge-bar { flex: 1; font-family: 'JetBrains Mono', monospace; font-size: 0.95rem; letter-spacing: 1px; text-align: right; }
+  .gauge-bar .fill { color: var(--bar-fill); }
+  .gauge-bar .empty { color: var(--bar-empty); }
+  .gauge-pct { flex: 0 0 42px; text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--stamp); }
+  @media (max-width: 640px) { .gauge-row { flex-wrap: wrap; } .gauge-label { flex: 1 1 100%; } .gauge-pct { display:none; } }
+  .next-question { margin: 2.5rem 0 0.5rem; padding: 1.5rem 1.6rem; background: rgba(63,92,74,0.06); border: 1px solid rgba(63,92,74,0.3); border-radius: 3px; }
+  .next-question .nq-tag { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 2px; text-transform: uppercase; color: var(--accent-2); margin-bottom: 0.75rem; }
+  .next-question p { font-size: 0.98rem; line-height: 1.75; color: var(--ink); margin: 0 0 0.75rem; }
+  .next-question p:last-child { margin-bottom: 0; }
+  .page-stamp { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--rule); display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem 1.4rem; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 1px; text-transform: uppercase; color: var(--stamp); }
+  .page-stamp .dot { color: var(--rule); }
+  .turn-wrap { max-width: 760px; width: 100%; display: flex; justify-content: space-between; margin: 1.25rem auto 0; padding: 0 0.25rem; }
+  .turn-btn { display: inline-flex; align-items: center; gap: 0.55rem; background: #14120e; border: 1px solid #3a3628; color: #e6dfc7; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; letter-spacing: 1.5px; text-transform: uppercase; text-decoration: none; padding: 0.7rem 1.3rem; border-radius: 3px; transition: background 0.2s, border-color 0.2s, transform 0.15s; }
+  .turn-btn:hover { background: #221f18; border-color: var(--accent); transform: translateX(3px); }
+  .turn-btn .flip-icon { font-size: 1rem; transform: translateY(-1px); }
+  .turn-btn.disabled { opacity: 0.35; pointer-events: none; }
+  .bottom-close { max-width: 760px; margin: 1.75rem auto 0; padding: 0 0.25rem; text-align: center; }
+  .bottom-close a { display: inline-flex; align-items: center; gap: 0.5rem; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 1.5px; text-transform: uppercase; color: #a8a290; text-decoration: none; padding: 0.6rem 0; transition: color 0.2s; }
+  .bottom-close a:hover { color: #f3ecd9; }
+  .bottom-close .close-icon { font-size: 0.85rem; }
+
+  .ref-table { width:100%; border-collapse:collapse; margin:1.25rem 0; font-size:0.88rem; }
+  .ref-table th, .ref-table td { border:1px solid var(--rule); padding:0.5rem 0.7rem; text-align:left; vertical-align:top; }
+  .ref-table th { background:rgba(176,72,63,0.08); font-family:'JetBrains Mono',monospace; font-size:0.64rem; letter-spacing:1px; text-transform:uppercase; color:var(--accent-2); }
+  .ref-table td { color:var(--ink); }
+  .term-card { margin:1.1rem 0; padding:1rem 1.2rem; border:1px solid var(--rule); border-radius:3px; background:rgba(255,255,255,0.28); }
+  .term-card .term-name { font-family:'Source Serif 4',Georgia,serif; font-weight:700; font-style:italic; font-size:1.08rem; color:var(--accent); margin:0 0 0.5rem; }
+  .term-card .term-field { font-size:0.9rem; margin:0.35rem 0; color: var(--ink); }
+  .term-card .term-field b { font-family:'JetBrains Mono',monospace; font-size:0.63rem; letter-spacing:1px; text-transform:uppercase; color:var(--stamp); display:block; margin-bottom:0.1rem; font-style:normal; }
+  .letter-divider { font-family:'JetBrains Mono',monospace; font-size:1.3rem; font-weight:700; color:var(--accent); border-bottom:2px solid var(--ink); padding-bottom:0.3rem; margin:2.25rem 0 1rem; letter-spacing:1px; }
+  .mini-block { margin:1rem 0; border:1px solid var(--rule); border-radius:3px; overflow:hidden; }
+  .mini-head { background:rgba(63,92,74,0.08); padding:0.55rem 1rem; font-family:'JetBrains Mono',monospace; font-size:0.7rem; letter-spacing:1px; text-transform:uppercase; color:var(--accent-2); border-bottom:1px solid var(--rule); display:flex; justify-content:space-between; }
+  .mini-body { padding:0.85rem 1.1rem; background:rgba(255,255,255,0.22); font-size:0.92rem; }
+  .mini-body p { margin:0 0 0.4rem; }
+  .mini-body .mb-label { font-family:'JetBrains Mono',monospace; font-size:0.62rem; letter-spacing:1px; text-transform:uppercase; color:var(--stamp); margin:0.5rem 0 0.1rem; }
+  .mini-body .mb-label:first-child { margin-top:0; }
+  .stat-strip { display:flex; flex-wrap:wrap; gap:1.75rem; margin:1.25rem 0; padding:1rem 1.2rem; border:1px solid var(--ink); border-radius:3px; background:rgba(255,255,255,0.3); }
+  .stat-strip .stat { text-align:left; }
+  .stat-strip .stat .n { font-family:'JetBrains Mono',monospace; font-size:1.3rem; font-weight:700; color:var(--accent-2); display:block; }
+  .stat-strip .stat .l { font-family:'JetBrains Mono',monospace; font-size:0.6rem; letter-spacing:1px; text-transform:uppercase; color:var(--stamp); }
+  .closing-remarks { margin:2.5rem 0 0.5rem; padding:1.5rem 1.6rem; background:rgba(63,92,74,0.06); border:1px solid rgba(63,92,74,0.3); border-radius:3px; }
+  .closing-remarks .cr-tag { font-family:'JetBrains Mono',monospace; font-size:0.66rem; letter-spacing:2px; text-transform:uppercase; color:var(--accent-2); margin-bottom:0.75rem; }
+  .closing-remarks p { font-size:0.98rem; line-height:1.75; color:var(--ink); margin:0 0 0.75rem; }
+  .closing-remarks p:last-child { margin-bottom:0; }
+</style>
+</head>
+<body>
+
+  <div class="exit-strip">
+    <a href="blogs.html#ai">← Close Notebook</a>
+    <span class="vol-tag">Jaspa OS · Engineering Journal · Vol. I</span>
+  </div>
+
+  <div class="notebook-stage">
+    <div class="page">
+
+      <div class="masthead">
+        <div class="journal-name">Jaspa OS — Cognitive Platform</div>
+        <div class="journal-vol">Engineering Journal · Volume I · Appendices</div>
+      </div>
+
+      <div class="log-header">
+        <div class="log-number">Appendix C</div>
+        <h1 class="log-title">Engineering Principles</h1>
+        <p class="log-kicker">Architectural constraints, not implementation guidelines.</p>
+      </div>
+
+
+      <div class="section">
+        <h2>Purpose</h2>
+        <p>Every engineering project is guided by a collection of principles that influence thousands of individual decisions. While source code evolves and technologies change, well-founded engineering principles remain remarkably stable.</p>
+        <p>Throughout the development of Jaspa OS, architectural decisions were consistently evaluated against a common philosophy rather than the capabilities of any particular technology or artificial intelligence model. This appendix consolidates those principles into a single reference document.</p>
+        <p class="drop-line">Jaspa was never intended to become another application built around a large language model. It was conceived as a cognitive platform — and that distinction shaped every engineering decision documented throughout this notebook.</p>
+      </div>
+
+
+<div class="section"><h2>The Fifteen Principles</h2>
+<div class="principle-plaque">
+<div class="pl-tag">Principle 1</div>
+<div class="pl-title">Architecture Before Features</div>
+</div>
+<p style="font-style:italic;color:var(--accent-2);margin-top:-0.75rem;">A feature solves today's problem. Architecture solves tomorrow's problems.</p>
+<p><b>Statement.</b> Architectural integrity always takes precedence over feature velocity.</p>
+<p><b>Motivation.</b> Software features eventually become obsolete. Good architecture continues supporting new features long after the original implementation has disappeared.</p>
+<p><b>Engineering Implications.</b> Prioritize reusable abstractions, stable interfaces, modular design, and long-term maintainability. Avoid feature-first development, architectural shortcuts, and tightly coupled implementations.</p>
+<div class="principle-plaque">
+<div class="pl-tag">Principle 2</div>
+<div class="pl-title">Capabilities Before Implementations</div>
+</div>
+<p style="font-style:italic;color:var(--accent-2);margin-top:-0.75rem;">Describe what the platform does before deciding how it does it.</p>
+<p><b>Statement.</b> Capabilities represent platform behaviour. Providers represent implementations. These responsibilities remain intentionally separate.</p>
+<p><b>Motivation.</b> Implementations change; capabilities remain relatively stable. This separation allows providers to evolve without affecting users.</p>
+<p><b>Engineering Implications.</b> Applications communicate with capabilities. Capabilities select providers. Providers execute implementations — resulting in vendor independence, simplified upgrades, and improved extensibility.</p>
+<div class="principle-plaque">
+<div class="pl-tag">Principle 3</div>
+<div class="pl-title">Knowledge Before Prompts</div>
+</div>
+<p style="font-style:italic;color:var(--accent-2);margin-top:-0.75rem;">Knowledge should be engineered, not improvised.</p>
+<p><b>Statement.</b> Reliable cognition depends upon structured knowledge rather than increasingly sophisticated prompts.</p>
+<p><b>Motivation.</b> Prompt engineering alone cannot provide provenance, validation, consistency, or reuse.</p>
+<p><b>Engineering Implications.</b> Knowledge should exist as reusable platform infrastructure; prompt construction becomes a consumer of knowledge rather than its replacement.</p>
+<div class="principle-plaque">
+<div class="pl-tag">Principle 4</div>
+<div class="pl-title">Explicit Interfaces</div>
+</div>
+<p style="font-style:italic;color:var(--accent-2);margin-top:-0.75rem;">Every boundary should be clearly defined.</p>
+<p><b>Statement.</b> Components communicate only through documented interfaces.</p>
+<p><b>Motivation.</b> Implicit behaviour creates hidden dependencies. Explicit interfaces enable replacement, testing, validation, and documentation.</p>
+<p><b>Engineering Implications.</b> Every subsystem exposes inputs, outputs, contracts, and responsibilities — reducing coupling and improving maintainability.</p>
+<div class="principle-plaque">
+<div class="pl-tag">Principle 5</div>
+<div class="pl-title">Deterministic Execution</div>
+</div>
+<p style="font-style:italic;color:var(--accent-2);margin-top:-0.75rem;">Predictability is a prerequisite for reliability.</p>
+<p><b>Statement.</b> Identical inputs should produce predictable execution behaviour whenever practical.</p>
+<p><b>Motivation.</b> Deterministic systems are easier to test, debug, monitor, and explain.</p>
+<p><b>Engineering Implications.</b> Execution plans should be reproducible, workflow ordering should remain deterministic, and reflection should validate outputs before delivery.</p>
+<div class="principle-plaque">
+<div class="pl-tag">Principle 6</div>
+<div class="pl-title">Observability by Default</div>
+</div>
+<p style="font-style:italic;color:var(--accent-2);margin-top:-0.75rem;">Systems that cannot be observed cannot be engineered.</p>
+<p><b>Statement.</b> Every significant platform event should produce observable operational data.</p>
+<p><b>Motivation.</b> Invisible systems cannot be diagnosed. Observability transforms behaviour into measurable engineering information.</p>
+<p><b>Engineering Implications.</b> Every subsystem should emit logs, metrics, traces, and diagnostics — producing operational transparency, improved debugging, and continuous optimization.</p>
+<div class="principle-plaque">
+<div class="pl-tag">Principle 7</div>
+<div class="pl-title">Trust Must Be Engineered</div>
+</div>
+<p style="font-style:italic;color:var(--accent-2);margin-top:-0.75rem;">Trust is not assumed. Trust is verified.</p>
+<p><b>Statement.</b> Trust forms part of the platform architecture.</p>
+<p><b>Motivation.</b> Artificial intelligence introduces uncertainty. Confidence therefore requires engineering mechanisms rather than user assumptions.</p>
+<p><b>Engineering Implications.</b> Trust includes reflection, validation, provenance, acceptance testing, and verification — producing reliable cognition and transparent behaviour.</p>
+<div class="principle-plaque">
+<div class="pl-tag">Principle 8</div>
+<div class="pl-title">Fail Safely</div>
+</div>
+<p style="font-style:italic;color:var(--accent-2);margin-top:-0.75rem;">Failure is inevitable. Catastrophic failure is optional.</p>
+<p><b>Statement.</b> Failures should remain isolated, recoverable, and observable.</p>
+<p><b>Motivation.</b> Perfect software does not exist. Reliable software manages failure gracefully.</p>
+<p><b>Engineering Implications.</b> Design for retries, fallback providers, circuit breakers, graceful degradation, and recovery — producing operational resilience.</p>
+<div class="principle-plaque">
+<div class="pl-tag">Principle 9</div>
+<div class="pl-title">Compose Rather Than Duplicate</div>
+</div>
+<p style="font-style:italic;color:var(--accent-2);margin-top:-0.75rem;">Small components produce large systems.</p>
+<p><b>Statement.</b> Complex behaviour should emerge through composition rather than duplication.</p>
+<p><b>Motivation.</b> Duplicated functionality increases maintenance cost; reusable components improve architectural consistency.</p>
+<p><b>Engineering Implications.</b> Prefer small services, shared abstractions, and modular capabilities. Avoid copying implementation logic and provider-specific duplication.</p>
+<div class="principle-plaque">
+<div class="pl-tag">Principle 10</div>
+<div class="pl-title">Engineer for Replacement</div>
+</div>
+<p style="font-style:italic;color:var(--accent-2);margin-top:-0.75rem;">Every implementation is temporary.</p>
+<p><b>Statement.</b> Every subsystem should eventually become replaceable.</p>
+<p><b>Motivation.</b> Technology evolves. Architecture should accommodate change rather than resist it.</p>
+<p><b>Engineering Implications.</b> Providers should be interchangeable, knowledge sources should remain replaceable, and capabilities should survive implementation changes — producing long-term sustainability.</p>
+<div class="principle-plaque">
+<div class="pl-tag">Principle 11</div>
+<div class="pl-title">Separation of Concerns</div>
+</div>
+<p style="font-style:italic;color:var(--accent-2);margin-top:-0.75rem;">Every component should have one primary responsibility.</p>
+<p><b>Statement.</b> Responsibilities should remain narrowly defined.</p>
+<p><b>Motivation.</b> Single-purpose components are easier to test, easier to replace, and easier to understand.</p>
+<p><b>Engineering Implications.</b> Execution, knowledge, reflection, planning, trust, and telemetry each remain independent subsystems.</p>
+<div class="principle-plaque">
+<div class="pl-tag">Principle 12</div>
+<div class="pl-title">Design for Evolution</div>
+</div>
+<p style="font-style:italic;color:var(--accent-2);margin-top:-0.75rem;">Expect the architecture to outlive the technology.</p>
+<p><b>Statement.</b> The platform should evolve without requiring architectural reconstruction.</p>
+<p><b>Motivation.</b> Artificial intelligence changes rapidly. Engineering principles change slowly.</p>
+<p><b>Engineering Implications.</b> Favor abstractions that remain useful despite changing implementations.</p>
+<div class="principle-plaque">
+<div class="pl-tag">Principle 13</div>
+<div class="pl-title">Documentation Is Architecture</div>
+</div>
+<p style="font-style:italic;color:var(--accent-2);margin-top:-0.75rem;">Undocumented architecture eventually disappears.</p>
+<p><b>Statement.</b> Documentation is part of the engineering process.</p>
+<p><b>Motivation.</b> Future maintainers inherit architectural intent through documentation rather than source code alone.</p>
+<p><b>Engineering Implications.</b> Document decisions, assumptions, trade-offs, and rationale — producing long-term maintainability.</p>
+<div class="principle-plaque">
+<div class="pl-tag">Principle 14</div>
+<div class="pl-title">Measure Before Optimizing</div>
+</div>
+<p style="font-style:italic;color:var(--accent-2);margin-top:-0.75rem;">Engineering decisions should be informed by evidence.</p>
+<p><b>Statement.</b> Performance improvements should be based on measurable operational data.</p>
+<p><b>Motivation.</b> Optimization without measurement frequently increases complexity while producing little benefit.</p>
+<p><b>Engineering Implications.</b> Telemetry precedes optimization. Observability precedes redesign. Metrics precede assumptions.</p>
+<div class="principle-plaque">
+<div class="pl-tag">Principle 15</div>
+<div class="pl-title">Simplicity Through Refinement</div>
+</div>
+<p style="font-style:italic;color:var(--accent-2);margin-top:-0.75rem;">Simple architecture is achieved, not discovered.</p>
+<p><b>Statement.</b> Architectural simplicity results from continuous refinement rather than minimal functionality.</p>
+<p><b>Motivation.</b> Removing unnecessary complexity improves every aspect of software engineering.</p>
+<p><b>Engineering Implications.</b> Refactor regularly, reduce duplication, simplify interfaces, and clarify responsibilities — producing a platform that becomes easier to extend as it grows.</p>
+</div>
+      <div class="section">
+        <h3>Relationship Between Principles</h3>
+        <div class="concept-block"><span class="node">Engineering Philosophy</span>
+        <span class="arrow">↓</span>
+<span class="node">Architecture (Architecture · Interfaces · Documentation · Evolution)</span>
+<span class="node">Platform Design (Capabilities · Composition · Replaceability · Knowledge)</span>
+<span class="node">Operations (Observability · Telemetry · Trust · Failure Recovery)</span></div>
+      </div>
+
+      <div class="section">
+        <h2>Applying the Principles</h2>
+        <p>Whenever significant architectural decisions are made, these principles should be considered roughly in this order: preserve architectural integrity, maintain stable abstractions, separate capability from implementation, prefer composition over duplication, verify trust through engineering mechanisms, preserve observability, design for failure, measure operational behaviour, document architectural intent, and optimize only after validation.</p>
+        <p class="drop-line">Following this sequence encourages disciplined engineering while reducing the likelihood of short-term decisions compromising long-term maintainability.</p>
+      </div>
+
+      <div class="section">
+        <h3>Summary Matrix</h3>
+        <table class="ref-table">
+          <tr><th>Principle</th><th>Primary Objective</th><th>Related Logs</th></tr>
+          <tr><td>Architecture Before Features</td><td>Long-term maintainability</td><td>#001, #017, #037</td></tr>
+          <tr><td>Capabilities Before Implementations</td><td>Decoupling</td><td>#003, #018, #036</td></tr>
+          <tr><td>Knowledge Before Prompts</td><td>Structured cognition</td><td>#009–#016</td></tr>
+          <tr><td>Explicit Interfaces</td><td>Loose coupling</td><td>#011, #018</td></tr>
+          <tr><td>Deterministic Execution</td><td>Predictability</td><td>#005, #006</td></tr>
+          <tr><td>Observability by Default</td><td>Operational insight</td><td>#020–#022</td></tr>
+          <tr><td>Trust Must Be Engineered</td><td>Reliability</td><td>#016</td></tr>
+          <tr><td>Fail Safely</td><td>Resilience</td><td>#025, #026</td></tr>
+          <tr><td>Compose Rather Than Duplicate</td><td>Reusability</td><td>#017</td></tr>
+          <tr><td>Engineer for Replacement</td><td>Future-proofing</td><td>#018, #034</td></tr>
+          <tr><td>Separation of Concerns</td><td>Modularity</td><td>Throughout Volume I</td></tr>
+          <tr><td>Design for Evolution</td><td>Adaptability</td><td>#033–#036</td></tr>
+          <tr><td>Documentation Is Architecture</td><td>Knowledge preservation</td><td>#031, #037</td></tr>
+          <tr><td>Measure Before Optimizing</td><td>Evidence-based engineering</td><td>#021</td></tr>
+          <tr><td>Simplicity Through Refinement</td><td>Sustainable growth</td><td>Throughout Volume I</td></tr>
+        </table>
+      </div>
+
+
+      <div class="closing-remarks">
+        <div class="cr-tag">// Closing Remarks</div>
+        <p>The principles documented in this appendix are intentionally independent of any specific programming language, framework, provider, or artificial intelligence model. They reflect an engineering philosophy rather than a technology stack.</p>
+        <p>Future versions of Jaspa will undoubtedly introduce new capabilities, providers, and architectural patterns. However, if those future systems continue to honor the principles established here, they will remain aligned with the foundational philosophy of Jaspa OS Version 1 — serving not only as a reference for this volume, but as a durable framework for evaluating future architectural decisions.</p>
+      </div>
+
+
+      <div class="page-stamp">
+        <span>Appendix C</span><span class="dot">·</span><span>Page 40 of 72</span><span class="dot">·</span><span>Version 1.0</span>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="turn-wrap">
+    <a href="appendix_b.html" class="turn-btn"><span class="flip-icon">←</span> Turn Page</a>
+    <a href="appendix_d.html" class="turn-btn">Turn Page <span class="flip-icon">→</span></a>
+    
+  </div>
+
+  <div class="bottom-close">
+    <a href="blogs.html#ai"><span class="close-icon">✕</span> Close Notebook</a>
+  </div>
+
+</body>
+</html>

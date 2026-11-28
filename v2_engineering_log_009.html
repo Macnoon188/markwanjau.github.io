@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Engineering Log #009 — Execution Engine v2 | Jaspa OS v2.0 Engineering Journal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,400;1,8..60,500&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#f3ecd9; --paper-edge:#e7dcc0; --ink:#23241f; --ink-soft:#4a4a3f; --ink-faint:#8a8672;
+    --rule:#c9bd9c; --accent:#8a3324; --accent-2:#3f5c4a; --accent-blue:#3a5f7d; --stamp:#6b6350;
+    --bar-fill:#3f5c4a; --bar-empty:#d8cead;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #1c1a15; }
+  body { font-family: 'Source Serif 4', Georgia, serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
+  .exit-strip { background: #14120e; border-bottom: 1px solid #2a271f; padding: 0.7rem 1.5rem; display: flex; justify-content: space-between; align-items: center; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 0.5px; }
+  .exit-strip a { color: #a8a290; text-decoration: none; transition: color 0.2s; }
+  .exit-strip a:hover { color: #f3ecd9; }
+  .exit-strip .vol-tag { color: #6b6350; text-transform: uppercase; letter-spacing: 2px; }
+  .notebook-stage { min-height: calc(100vh - 46px); display: flex; justify-content: center; padding: 3rem 1.25rem 2rem; background: radial-gradient(ellipse at 50% -10%, #2a2620 0%, transparent 60%), #1c1a15; }
+  .page { position: relative; width: 100%; max-width: 760px; background: var(--paper); box-shadow: 0 1px 0 rgba(255,255,255,0.4) inset, 0 30px 60px -20px rgba(0,0,0,0.6), 0 0 0 1px var(--paper-edge); border-radius: 2px; padding: 3.5rem 3.25rem 2.75rem; }
+  .page::before { content: ''; position: absolute; inset: 0; background-image: repeating-linear-gradient(180deg, transparent 0px, transparent 31px, rgba(140,130,95,0.07) 32px); pointer-events: none; border-radius: 2px; }
+  .page::after { content: ''; position: absolute; top: 0; bottom: 0; left: 2.25rem; width: 1px; background: rgba(176,72,63,0.28); pointer-events: none; }
+  .page > * { position: relative; z-index: 1; }
+  @media (max-width: 640px) { .page { padding: 2.5rem 1.5rem 2rem; } .page::after { left: 1.1rem; } }
+  .masthead { text-align: center; padding-bottom: 1.5rem; margin-bottom: 2.25rem; border-bottom: 1px solid var(--rule); }
+  .masthead .journal-name { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 3px; text-transform: uppercase; color: var(--stamp); }
+  .masthead .journal-vol { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 2px; color: var(--ink-faint); margin-top: 0.3rem; }
+  .log-header { margin-bottom: 1.75rem; }
+  .log-number { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); font-weight: 700; margin-bottom: 0.4rem; }
+  .log-title { font-family: 'Source Serif 4', Georgia, serif; font-weight: 600; font-size: 1.9rem; line-height: 1.2; color: var(--ink); margin: 0 0 0.6rem; }
+  .log-kicker { font-family: 'Source Serif 4', Georgia, serif; font-style: italic; font-size: 1rem; color: var(--accent-2); margin-bottom: 0; }
+  .field-table { margin-top: 1.75rem; border-top: 1px dashed var(--rule); }
+  .field-row { display: flex; gap: 1.25rem; padding: 0.65rem 0; border-bottom: 1px dashed var(--rule); }
+  .field-label { flex: 0 0 150px; font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; letter-spacing: 1.5px; text-transform: uppercase; color: var(--stamp); padding-top: 0.15rem; }
+  .field-value { flex: 1; font-size: 0.98rem; color: var(--ink-soft); line-height: 1.6; }
+  @media (max-width: 640px) { .field-row { flex-direction: column; gap: 0.2rem; } .field-label { flex: none; } }
+  .section { margin: 2.5rem 0; }
+  .section h2 { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; letter-spacing: 2px; text-transform: uppercase; color: var(--accent-2); font-weight: 700; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--rule); }
+  .section h3 { font-family: 'Source Serif 4', Georgia, serif; font-style: italic; font-weight: 600; font-size: 1.15rem; color: var(--ink); margin: 1.5rem 0 0.75rem; }
+  .section p { font-size: 1.03rem; line-height: 1.85; color: var(--ink); margin: 0 0 1rem; }
+  .drop-line { font-style: italic; color: var(--accent); font-weight: 600; border-left: 3px solid var(--accent); padding-left: 1rem; margin: 1.5rem 0; }
+  ul.plain-list { margin: 0 0 1rem; padding-left: 1.3rem; }
+  ul.plain-list li { font-size: 1rem; line-height: 1.75; color: var(--ink); margin-bottom: 0.4rem; }
+  .concept-block { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; line-height: 1.75; color: var(--ink-soft); background: rgba(176,72,63,0.05); border: 1px dashed var(--rule); padding: 1.4rem 1rem; margin: 1.5rem 0; text-align: center; white-space: pre; overflow-x: auto; }
+  .concept-block .arrow { color: var(--accent); font-weight: 700; }
+  .concept-block .node { color: var(--ink); font-weight: 600; }
+  .principle-plaque { margin: 1.5rem 0; border: 1px solid var(--ink); border-radius: 3px; padding: 1.25rem 1.5rem; background: rgba(255,255,255,0.3); text-align: center; }
+  .principle-plaque .pl-tag { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 2px; text-transform: uppercase; color: var(--stamp); margin-bottom: 0.6rem; }
+  .principle-plaque .pl-title { font-family: 'Source Serif 4', Georgia, serif; font-weight: 700; font-style: italic; font-size: 1.2rem; color: var(--accent); margin: 0; }
+  .adr-block { margin: 1.5rem 0; border: 1px solid var(--rule); border-radius: 3px; overflow: hidden; }
+  .adr-header { background: rgba(176,72,63,0.08); padding: 0.6rem 1.1rem; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 1px; text-transform: uppercase; color: var(--accent); border-bottom: 1px solid var(--rule); display: flex; justify-content: space-between; }
+  .adr-body { padding: 1.1rem 1.4rem; background: rgba(255,255,255,0.25); }
+  .adr-body h4 { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 1px; text-transform: uppercase; color: var(--accent-2); margin: 0.9rem 0 0.4rem; }
+  .adr-body h4:first-child { margin-top: 0; }
+  .adr-body p { font-size: 0.95rem; margin: 0 0 0.5rem; }
+  .marginal-note { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--stamp); letter-spacing: 0.5px; text-transform: uppercase; margin: 0.4rem 0 1.5rem; padding-left: 0.9rem; border-left: 2px solid var(--rule); }
+  .lessons { list-style: none; padding: 0; margin: 0.5rem 0 0; }
+  .lessons li { position: relative; padding: 0.55rem 0 0.55rem 1.6rem; font-size: 0.98rem; line-height: 1.65; color: var(--ink); border-bottom: 1px dotted var(--rule); }
+  .lessons li:last-child { border-bottom: none; }
+  .lessons li::before { content: '—'; position: absolute; left: 0; color: var(--accent); font-weight: 700; }
+  .snapshot-box { margin: 1.5rem 0; border: 1px solid var(--ink); border-radius: 3px; padding: 1.4rem 1.6rem; background: rgba(255,255,255,0.3); }
+  .snapshot-box .snap-title { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 2px; text-transform: uppercase; color: var(--ink); font-weight: 700; margin-bottom: 1rem; padding-bottom: 0.6rem; border-bottom: 1px dashed var(--rule); }
+  .snap-row { display: flex; gap: 1.25rem; padding: 0.4rem 0; font-size: 0.92rem; }
+  .snap-row .snap-label { flex: 0 0 150px; font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; letter-spacing: 1px; text-transform: uppercase; color: var(--stamp); padding-top: 0.1rem; }
+  .snap-row .snap-value { flex: 1; color: var(--ink); }
+  .snap-checks { list-style: none; padding: 0; margin: 0; }
+  .snap-checks li { font-size: 0.92rem; color: var(--ink); padding: 0.25rem 0; }
+  .snap-checks li::before { content: '✓ '; color: var(--accent-2); font-weight: 700; }
+  .snap-stats { display: flex; gap: 2rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--rule); flex-wrap: wrap; }
+  .snap-stat { text-align: left; }
+  .snap-stat .stat-num { font-family: 'JetBrains Mono', monospace; font-size: 1.4rem; font-weight: 700; color: var(--accent-2); display: block; }
+  .snap-stat .stat-label { font-family: 'JetBrains Mono', monospace; font-size: 0.64rem; letter-spacing: 1px; text-transform: uppercase; color: var(--stamp); }
+  .state-panel { margin-top: 3rem; padding-top: 2rem; border-top: 2px solid var(--ink); }
+  .state-panel .state-title { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; letter-spacing: 3px; text-transform: uppercase; color: var(--ink); font-weight: 700; margin-bottom: 0.25rem; }
+  .state-panel .state-sub { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--stamp); margin-bottom: 1.5rem; }
+  .gauge-row { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 0.55rem 0; }
+  .gauge-label { font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; color: var(--ink-soft); flex: 0 0 160px; }
+  .gauge-bar { flex: 1; font-family: 'JetBrains Mono', monospace; font-size: 0.95rem; letter-spacing: 1px; text-align: right; }
+  .gauge-bar .fill { color: var(--bar-fill); }
+  .gauge-bar .empty { color: var(--bar-empty); }
+  .gauge-pct { flex: 0 0 42px; text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--stamp); }
+  @media (max-width: 640px) { .gauge-row { flex-wrap: wrap; } .gauge-label { flex: 1 1 100%; } .gauge-pct { display:none; } }
+  .next-question { margin: 2.5rem 0 0.5rem; padding: 1.5rem 1.6rem; background: rgba(63,92,74,0.06); border: 1px solid rgba(63,92,74,0.3); border-radius: 3px; }
+  .next-question .nq-tag { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 2px; text-transform: uppercase; color: var(--accent-2); margin-bottom: 0.75rem; }
+  .next-question p { font-size: 0.98rem; line-height: 1.75; color: var(--ink); margin: 0 0 0.75rem; }
+  .next-question p:last-child { margin-bottom: 0; }
+  .page-stamp { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--rule); display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem 1.4rem; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 1px; text-transform: uppercase; color: var(--stamp); }
+  .page-stamp .dot { color: var(--rule); }
+  .turn-wrap { max-width: 760px; width: 100%; display: flex; justify-content: space-between; margin: 1.25rem auto 0; padding: 0 0.25rem; }
+  .turn-btn { display: inline-flex; align-items: center; gap: 0.55rem; background: #14120e; border: 1px solid #3a3628; color: #e6dfc7; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; letter-spacing: 1.5px; text-transform: uppercase; text-decoration: none; padding: 0.7rem 1.3rem; border-radius: 3px; transition: background 0.2s, border-color 0.2s, transform 0.15s; }
+  .turn-btn:hover { background: #221f18; border-color: var(--accent); transform: translateX(3px); }
+  .turn-btn .flip-icon { font-size: 1rem; transform: translateY(-1px); }
+  .turn-btn.disabled { opacity: 0.35; pointer-events: none; }
+  .bottom-close { max-width: 760px; margin: 1.75rem auto 0; padding: 0 0.25rem; text-align: center; }
+  .bottom-close a { display: inline-flex; align-items: center; gap: 0.5rem; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 1.5px; text-transform: uppercase; color: #a8a290; text-decoration: none; padding: 0.6rem 0; transition: color 0.2s; }
+  .bottom-close a:hover { color: #f3ecd9; }
+  .bottom-close .close-icon { font-size: 0.85rem; }
+
+  .ref-table { width:100%; border-collapse:collapse; margin:1.25rem 0; font-size:0.88rem; }
+  .ref-table th, .ref-table td { border:1px solid var(--rule); padding:0.5rem 0.7rem; text-align:left; vertical-align:top; }
+  .ref-table th { background:rgba(176,72,63,0.08); font-family:'JetBrains Mono',monospace; font-size:0.64rem; letter-spacing:1px; text-transform:uppercase; color:var(--accent-2); }
+  .ref-table td { color:var(--ink); }
+  .term-card { margin:1.1rem 0; padding:1rem 1.2rem; border:1px solid var(--rule); border-radius:3px; background:rgba(255,255,255,0.28); }
+  .term-card .term-name { font-family:'Source Serif 4',Georgia,serif; font-weight:700; font-style:italic; font-size:1.08rem; color:var(--accent); margin:0 0 0.5rem; }
+  .term-card .term-field { font-size:0.9rem; margin:0.35rem 0; color: var(--ink); }
+  .term-card .term-field b { font-family:'JetBrains Mono',monospace; font-size:0.63rem; letter-spacing:1px; text-transform:uppercase; color:var(--stamp); display:block; margin-bottom:0.1rem; font-style:normal; }
+  .letter-divider { font-family:'JetBrains Mono',monospace; font-size:1.3rem; font-weight:700; color:var(--accent); border-bottom:2px solid var(--ink); padding-bottom:0.3rem; margin:2.25rem 0 1rem; letter-spacing:1px; }
+  .mini-block { margin:1rem 0; border:1px solid var(--rule); border-radius:3px; overflow:hidden; }
+  .mini-head { background:rgba(63,92,74,0.08); padding:0.55rem 1rem; font-family:'JetBrains Mono',monospace; font-size:0.7rem; letter-spacing:1px; text-transform:uppercase; color:var(--accent-2); border-bottom:1px solid var(--rule); display:flex; justify-content:space-between; }
+  .mini-body { padding:0.85rem 1.1rem; background:rgba(255,255,255,0.22); font-size:0.92rem; }
+  .mini-body p { margin:0 0 0.4rem; }
+  .mini-body .mb-label { font-family:'JetBrains Mono',monospace; font-size:0.62rem; letter-spacing:1px; text-transform:uppercase; color:var(--stamp); margin:0.5rem 0 0.1rem; }
+  .mini-body .mb-label:first-child { margin-top:0; }
+  .stat-strip { display:flex; flex-wrap:wrap; gap:1.75rem; margin:1.25rem 0; padding:1rem 1.2rem; border:1px solid var(--ink); border-radius:3px; background:rgba(255,255,255,0.3); }
+  .stat-strip .stat { text-align:left; }
+  .stat-strip .stat .n { font-family:'JetBrains Mono',monospace; font-size:1.3rem; font-weight:700; color:var(--accent-2); display:block; }
+  .stat-strip .stat .l { font-family:'JetBrains Mono',monospace; font-size:0.6rem; letter-spacing:1px; text-transform:uppercase; color:var(--stamp); }
+  .closing-remarks { margin:2.5rem 0 0.5rem; padding:1.5rem 1.6rem; background:rgba(63,92,74,0.06); border:1px solid rgba(63,92,74,0.3); border-radius:3px; }
+  .closing-remarks .cr-tag { font-family:'JetBrains Mono',monospace; font-size:0.66rem; letter-spacing:2px; text-transform:uppercase; color:var(--accent-2); margin-bottom:0.75rem; }
+  .closing-remarks p { font-size:0.98rem; line-height:1.75; color:var(--ink); margin:0 0 0.75rem; }
+  .closing-remarks p:last-child { margin-bottom:0; }
+  .phase-block { margin:1.5rem 0; border:1px solid var(--rule); border-radius:3px; overflow:hidden; }
+  .phase-head { background:rgba(176,72,63,0.08); padding:0.65rem 1.1rem; font-family:'JetBrains Mono',monospace; font-size:0.72rem; letter-spacing:1px; text-transform:uppercase; color:var(--accent); border-bottom:1px solid var(--rule); display:flex; justify-content:space-between; }
+  .phase-body { padding:1rem 1.3rem; background:rgba(255,255,255,0.25); }
+  .phase-body h4 { font-family:'JetBrains Mono',monospace; font-size:0.68rem; letter-spacing:1px; text-transform:uppercase; color:var(--accent-2); margin:0.8rem 0 0.35rem; }
+  .phase-body h4:first-child { margin-top:0; }
+  .phase-body p { font-size:0.92rem; margin:0 0 0.5rem; }
+
+  .code-block{font-family:'JetBrains Mono',monospace;font-size:.78rem;line-height:1.7;color:var(--ink);background:rgba(63,92,74,0.07);border-left:3px solid var(--accent-2);padding:1rem 1.2rem;margin:1.25rem 0;white-space:pre;overflow-x:auto}
+  .concept-block{display:flex;justify-content:center;text-align:left}
+  .concept-block .node{display:block;text-align:left;font-weight:500}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:1.25rem 0}
+  .two-col .col{border:1px solid var(--rule);border-radius:3px;padding:.9rem 1.1rem;background:rgba(255,255,255,0.28)}
+  .two-col .col h4{font-family:'JetBrains Mono',monospace;font-size:.68rem;letter-spacing:1px;text-transform:uppercase;color:var(--accent-2);margin:0 0 .5rem}
+  .two-col .col ul{margin:0;padding-left:1.1rem}
+  .goal{margin:.9rem 0}.goal b{font-family:'JetBrains Mono',monospace;font-size:.74rem;letter-spacing:1px;text-transform:uppercase;color:var(--accent);display:block}
+  .section .obs{font-size:1rem}
+  @media(max-width:640px){.two-col{grid-template-columns:1fr}}
+  .exit-strip{position:relative}
+  .jump-nav{position:relative}
+  .jump-toggle{background:none;border:none;color:#a8a290;font-family:'JetBrains Mono',monospace;font-size:0.72rem;letter-spacing:0.5px;cursor:pointer;padding:0;transition:color .2s}
+  .jump-toggle:hover,.jump-toggle.open{color:#f3ecd9}
+  .jump-menu{display:none;position:absolute;top:calc(100% + 10px);left:50%;transform:translateX(-50%);background:#1c1a15;border:1px solid #3a3628;border-radius:6px;padding:.5rem 0;min-width:320px;max-height:70vh;overflow-y:auto;box-shadow:0 20px 40px -10px rgba(0,0,0,.7);z-index:50}
+  .jump-menu.open{display:block}
+  .jump-part{font-family:'JetBrains Mono',monospace;font-size:.62rem;letter-spacing:1.5px;text-transform:uppercase;color:#6b6350;padding:.6rem 1.1rem .3rem;border-top:1px solid #2a271f}
+  .jump-part:first-child{border-top:none}
+  .jump-menu a,.jump-menu span.soon{display:block;padding:.4rem 1.1rem;font-family:'JetBrains Mono',monospace;font-size:.78rem;color:#d8d2bc;text-decoration:none}
+  .jump-menu a:hover{background:#262319;color:#f3ecd9}
+  .jump-menu a.current{color:#b0483f;font-weight:700}
+  .jump-menu span.soon{color:#6b6350}
+  .jump-menu a.toc-link{border-top:1px solid #2a271f;margin-top:.3rem;padding-top:.6rem;color:#8a8672}
+  @media(max-width:640px){.jump-menu{min-width:260px}.exit-strip .vol-tag{display:none}}
+  .toc-part{margin:2rem 0}
+  .toc-part-title{font-family:'JetBrains Mono',monospace;font-size:.78rem;letter-spacing:2px;text-transform:uppercase;color:var(--accent-2);font-weight:700;padding-bottom:.5rem;border-bottom:1px solid var(--rule);margin-bottom:.5rem}
+  .toc-entry{display:flex;align-items:baseline;gap:.8rem;padding:.55rem 0;border-bottom:1px dotted var(--rule)}
+  .toc-num{flex:0 0 3.2rem;font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--accent);font-weight:700}
+  .toc-entry .title{flex:0 1 auto;font-size:1rem}
+  .toc-entry a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--accent)}
+  .toc-entry a:hover{color:var(--accent)}
+  .toc-dots{flex:1;border-bottom:1px dotted var(--rule);transform:translateY(-4px)}
+  .status-tag{font-family:'JetBrains Mono',monospace;font-size:.62rem;letter-spacing:1px;text-transform:uppercase;color:var(--accent-2)}
+  .toc-entry.pending .title,.toc-entry.pending .toc-num{color:var(--ink-faint)}
+  .toc-entry.pending .status-tag{color:var(--ink-faint)}
+</style>
+</head>
+<body>
+  <div class="exit-strip">
+    <a href="projects.html#ai-cognitive">← Close Notebook</a>
+    <div class="jump-nav">
+      <button class="jump-toggle" onclick="toggleJumpMenu(this)">📖 Jump to Page ▾</button>
+      <div class="jump-menu" id="jumpMenu">
+        <div class="jump-part">Volume II — Front Matter</div>
+        <a href="v2_journal_frontmatter.html">Cover &amp; Table of Contents</a>
+        <div class="jump-part">Part I — From Cognitive Platform to Cognitive OS</div>
+        <a href="v2_engineering_log_001.html">#001 Why Jaspa Changed</a>
+        <a href="v2_engineering_log_002.html">#002 Lessons from Version 1</a>
+        <a href="v2_engineering_log_003.html">#003 The Capability Layer</a>
+        <a href="v2_engineering_log_004.html">#004 Evolution of the Architecture</a>
+        <div class="jump-part">Part II — Kernel Architecture</div>
+        <a href="v2_engineering_log_005.html">#005 Kernel Responsibilities</a>
+        <a href="v2_engineering_log_006.html">#006 Kernel Boot Sequence</a>
+        <a href="v2_engineering_log_007.html" class="current">#007 Configuration System</a>
+        <a href="notebook_volumes.html" class="toc-link">📚 All Volumes</a>
+        <a href="jaspa_os_journal_frontmatter.html" class="toc-link">📓 Volume I — Table of Contents</a>
+      </div>
+    </div>
+    <span class="vol-tag">Jaspa OS · Engineering Journal · Vol. II</span>
+  </div>
+    <div class="notebook-stage">
+    <div class="page">
+      <div class="masthead">
+        <div class="journal-name">Jaspa OS v2.0 — Cognitive Operating System</div>
+        <div class="journal-vol">Engineering Journal · Volume II</div>
+      </div>
+      <div class="log-header">
+        <div class="log-number">Engineering Log #009 · Chapter 9</div>
+        <h1 class="log-title">Execution Engine v2</h1>
+        <p class="log-kicker">Execution is no longer a single provider call but a managed workflow of capabilities, policies and providers.</p>
+        <div class="field-table">
+          <div class="field-row"><div class="field-label">Date</div><div class="field-value">22 July 2026</div></div>
+          <div class="field-row"><div class="field-label">Part</div><div class="field-value">Part II — Kernel Architecture</div></div>
+          <div class="field-row"><div class="field-label">Objective</div><div class="field-value">Describe Execution Engine v2: workflow graphs, policy enforcement, concurrent execution and result aggregation.</div></div>
+        </div>
+      </div>
+      <div class="section">
+        <h2>Abstract</h2>
+        <p>The Execution Engine is the subsystem responsible for transforming validated capability requests into deterministic execution workflows. While the Capability Manager determines what should be executed, the Execution Engine determines how execution occurs.</p><p>Version 1 of Jaspa introduced a relatively linear execution pipeline suitable for a single-provider cognitive platform. As the architecture evolved into a provider-agnostic orchestration engine, this model became insufficient. The introduction of multiple providers, distributed capabilities, asynchronous operations, self-healing mechanisms, and policy-driven routing demanded a fundamentally new execution architecture.</p><p>Execution Engine v2 represents that evolution. Rather than simply invoking a provider, it orchestrates an execution graph composed of capabilities, providers, policies, diagnostics, telemetry, and recovery mechanisms. Every request becomes a managed workflow whose execution is deterministic, observable, and recoverable.</p><p>This chapter documents the architecture, lifecycle, scheduling model, and engineering principles of the Execution Engine v2.</p>
+      </div>
+      <div class="section">
+        <h2>9.1 Evolution of Execution</h2>
+        <p>Version 1 execution followed a straightforward pipeline.</p><div class="concept-block"><span class="node">User Request
+      │
+      ▼
+Execution Engine
+      │
+      ▼
+Provider
+      │
+      ▼
+Response</span></div><p>This approach worked well for a single execution target but lacked flexibility.</p><p class="drop-line">Version 2 expands execution into a coordinated orchestration process.</p>
+      </div>
+      <div class="section">
+        <h2>9.2 Why a New Execution Engine?</h2>
+        <p>Several architectural developments necessitated a redesign.</p><p>The platform now supports:</p><ul class="plain-list"><li>Multiple AI providers</li><li>Capability composition</li><li>Runtime policy enforcement</li><li>Provider failover</li><li>Self-healing</li><li>Distributed execution</li><li>Tool invocation</li><li>MCP servers</li><li>Digital creation workflows</li></ul><p>These features require significantly more coordination than a linear execution pipeline can provide.</p>
+      </div>
+      <div class="section">
+        <h2>9.3 Architectural Position</h2>
+        <p>The Execution Engine sits between the Capability Manager and the Provider Router.</p><div class="concept-block"><span class="node">               Capability Manager
+                       │
+                       ▼
+              Execution Engine v2
+                       │
+     ┌─────────────────┼─────────────────┐
+     │                 │                 │
+Policy Engine    Provider Router    Event Bus
+     │                 │                 │
+     └─────────────────┼─────────────────┘
+                       ▼
+               Execution Result</span></div><p class="drop-line">The engine coordinates execution rather than performing inference itself.</p>
+      </div>
+      <div class="section">
+        <h2>9.4 Core Responsibilities</h2>
+        <p>Execution Engine v2 is responsible for:</p><ul class="plain-list"><li>Workflow creation</li><li>Dependency resolution</li><li>Execution scheduling</li><li>Policy enforcement</li><li>Provider invocation</li><li>Failure recovery</li><li>Progress monitoring</li><li>Event publication</li><li>Execution logging</li><li>Result aggregation</li></ul><p>Each responsibility is intentionally separated from provider implementations.</p>
+      </div>
+      <div class="section">
+        <h2>9.5 Execution Workflow</h2>
+        <p>Every request follows the same deterministic lifecycle.</p><div class="concept-block"><span class="node">Incoming Request
+        │
+        ▼
+Validation
+        │
+        ▼
+Execution Plan
+        │
+        ▼
+Provider Selection
+        │
+        ▼
+Execution
+        │
+        ▼
+Validation
+        │
+        ▼
+Response</span></div><p class="drop-line">The workflow remains identical regardless of provider selection.</p>
+      </div>
+      <div class="section">
+        <h2>9.6 Execution Context</h2>
+        <p>Before execution begins, the engine constructs an execution context.</p><p>The context contains:</p><ul class="plain-list"><li>Request identifier</li><li>Capability requested</li><li>User session</li><li>Runtime configuration</li><li>Provider preferences</li><li>Security policies</li><li>Execution timeout</li><li>Retry policy</li><li>Telemetry identifiers</li></ul><p>Example:</p><div class="code-block">execution:
+  request_id: REQ-10452
+  capability: reasoning
+  provider: auto
+  timeout: 60
+  retries: 2
+  diagnostics: enabled</div><p class="drop-line">The execution context accompanies the request throughout its lifecycle.</p>
+      </div>
+      <div class="section">
+        <h2>9.7 Execution Graph</h2>
+        <p>Execution Engine v2 replaces linear execution with a directed workflow.</p><div class="concept-block"><span class="node">User Request
+      │
+      ▼
+Planning
+      │
+ ┌────┼────┐
+ │    │    │
+ ▼    ▼    ▼
+Search Memory Image
+ │    │    │
+ └────┼────┘
+      ▼
+Aggregation
+      │
+      ▼
+Final Response</span></div><p class="drop-line">Capabilities may execute sequentially or concurrently depending on dependencies.</p>
+      </div>
+      <div class="section">
+        <h2>9.8 Dependency Resolution</h2>
+        <p>Some execution paths require prerequisite capabilities.</p><p>Example:</p><div class="concept-block"><span class="node">Document Creation
+
+      │
+
+      ▼
+
+Reasoning
+
+      │
+
+      ▼
+
+Planning
+
+      │
+
+      ▼
+
+Image Generation
+
+      │
+
+      ▼
+
+Document Assembly</span></div><p class="drop-line">The engine resolves dependencies before scheduling execution.</p>
+      </div>
+      <div class="section">
+        <h2>9.9 Scheduling Model</h2>
+        <p>Execution Engine v2 introduces intelligent scheduling.</p><p>Factors include:</p><ul class="plain-list"><li>Capability priority</li><li>Queue length</li><li>Provider availability</li><li>Estimated execution time</li><li>Resource consumption</li><li>User policy</li></ul><p>Scheduling decisions remain deterministic and observable.</p>
+      </div>
+      <div class="section">
+        <h2>9.10 Policy Enforcement</h2>
+        <p>Execution policies are evaluated before provider invocation.</p><p>Examples include:</p><ul class="plain-list"><li>Retry Policy</li><li>Fallback Policy</li><li>Timeout Policy</li><li>Security Policy</li><li>Provider Restrictions</li></ul><p>Policies may modify execution behavior without changing application code.</p>
+      </div>
+      <div class="section">
+        <h2>9.11 Provider Invocation</h2>
+        <p>The engine never communicates with providers directly.</p><p>Instead:</p><div class="concept-block"><span class="node">Execution Engine
+
+        │
+
+        ▼
+
+Provider Router
+
+        │
+
+        ▼
+
+Selected Provider</span></div><p class="drop-line">This separation allows providers to evolve independently of execution logic.</p>
+      </div>
+      <div class="section">
+        <h2>9.12 Concurrent Execution</h2>
+        <p>Multiple capabilities may execute simultaneously.</p><div class="concept-block"><span class="node">Planning
+     │
+ ┌───┼────┐
+ │   │    │
+ ▼   ▼    ▼
+Web Memory Tools
+ │   │    │
+ └───┼────┘
+     ▼
+Aggregation</span></div><p class="drop-line">Concurrency reduces latency while preserving deterministic orchestration.</p>
+      </div>
+      <div class="section">
+        <h2>9.13 Result Aggregation</h2>
+        <p>Independent execution branches are merged into a unified response.</p><div class="concept-block"><span class="node">Capability A
+
+Capability B
+
+Capability C
+
+      │
+      ▼
+
+Aggregation Engine
+
+      │
+      ▼
+
+Unified Result</span></div><p class="drop-line">Aggregation maintains response consistency regardless of execution complexity.</p>
+      </div>
+      <div class="section">
+        <h2>9.14 Event Generation</h2>
+        <p>Every execution stage produces platform events.</p><div class="concept-block"><span class="node">Execution Started
+         │
+         ▼
+      Event Bus
+         │
+ ┌───────┼────────┐
+ │       │        │
+Logs Telemetry Diagnostics</span></div><p class="drop-line">Observability is built into the execution lifecycle.</p>
+      </div>
+      <div class="section">
+        <h2>9.15 Failure Recovery</h2>
+        <p>Execution failures trigger recovery policies.</p><div class="concept-block"><span class="node">Provider Failure
+        │
+        ▼
+Execution Engine
+        │
+        ▼
+Recovery Policy
+        │
+        ▼
+Retry
+        │
+Fallback Provider</span></div><p class="drop-line">Recovery attempts occur automatically whenever policy permits.</p>
+      </div>
+      <div class="section">
+        <h2>9.16 Timeout Management</h2>
+        <p>Every workflow operates within defined limits.</p><div class="concept-block"><span class="node">Execution
+
+    │
+
+    ▼
+
+Timer
+
+    │
+
+Exceeded?
+
+ ├── Yes → Cancel
+
+ └── No → Continue</span></div><p class="drop-line">Timeouts prevent stalled workflows from consuming platform resources indefinitely.</p>
+      </div>
+      <div class="section">
+        <h2>9.17 Telemetry Integration</h2>
+        <p>Each execution generates runtime metrics.</p><p>Examples include:</p><ul class="plain-list"><li>Duration</li><li>Queue time</li><li>Provider selected</li><li>Retry count</li><li>Recovery attempts</li><li>Success rate</li><li>Resource utilization</li></ul><p>These metrics support optimization and diagnostics.</p>
+      </div>
+      <div class="section">
+        <h2>9.18 Security Validation</h2>
+        <p>Execution Engine v2 verifies:</p><ul class="plain-list"><li>Capability permissions</li><li>User authorization</li><li>Provider restrictions</li><li>Policy compliance</li><li>Execution integrity</li><li>Validation occurs before provider invocation.</li></ul>
+      </div>
+      <div class="section">
+        <h2>9.19 Execution Lifecycle</h2>
+        <p>Every workflow transitions through standardized states.</p><div class="concept-block"><span class="node">Created
+
+   │
+
+   ▼
+
+Queued
+
+   │
+
+   ▼
+
+Executing
+
+   │
+
+   ▼
+
+Completed
+
+   │
+
+   ▼
+
+Archived</span></div><p class="drop-line">Failed executions enter a recovery state before termination.</p>
+      </div>
+      <div class="section">
+        <h2>9.20 Future Evolution</h2>
+        <p>Future enhancements include:</p><ul class="plain-list"><li>Distributed execution graphs</li><li>Multi-machine orchestration</li><li>Autonomous workflow optimization</li><li>Predictive scheduling</li><li>Capability caching</li><li>Cross-node execution</li><li>Intelligent resource balancing</li></ul><p>These features extend the execution model without altering its architectural principles.</p>
+      </div>
+      <div class="section">
+        <h2>Execution Lifecycle Diagram</h2>
+        <div class="concept-block"><span class="node">Client Request
+      │
+      ▼
+Capability Manager
+      │
+      ▼
+Execution Context
+      │
+      ▼
+Execution Graph
+      │
+      ▼
+Policy Evaluation
+      │
+      ▼
+Provider Router
+      │
+      ▼
+Execution
+      │
+      ▼
+Aggregation
+      │
+      ▼
+Validation
+      │
+      ▼
+Response</span></div>
+      </div>
+      <div class="section">
+        <h2>Comparison with Version 1</h2>
+        <table class="ref-table"><tr><th>Feature</th><th>Version 1</th><th>Version 2</th></tr><tr><td>Linear execution</td><td>✓</td><td>—</td></tr><tr><td>Workflow graph</td><td>—</td><td>✓</td></tr><tr><td>Multiple providers</td><td>—</td><td>✓</td></tr><tr><td>Policy engine</td><td>Limited</td><td>✓</td></tr><tr><td>Concurrent execution</td><td>—</td><td>✓</td></tr><tr><td>Recovery engine</td><td>Limited</td><td>✓</td></tr><tr><td>Telemetry integration</td><td>Basic</td><td>✓</td></tr><tr><td>Event-driven architecture</td><td>Partial</td><td>✓</td></tr><tr><td>Distributed execution</td><td>—</td><td>Planned</td></tr></table>
+      </div>
+      <div class="section">
+        <h2>Summary</h2>
+        <p>Execution Engine v2 transforms execution from a simple provider invocation mechanism into a comprehensive orchestration framework. By coordinating workflows, enforcing policies, managing dependencies, supervising providers, and integrating diagnostics, the engine provides the deterministic execution foundation required for a modern cognitive operating system.</p><p>Its architecture allows Jaspa to coordinate increasingly sophisticated execution scenarios while preserving the modularity and provider independence established throughout the platform.</p>
+      </div>
+      <div class="section">
+        <h2>Referenced Chapters</h2>
+        <table class="ref-table"><tr><th>Reference</th></tr><tr><td>Chapter 5 — Kernel Responsibilities</td></tr><tr><td>Chapter 6 — Kernel Boot Sequence</td></tr><tr><td>Chapter 7 — Configuration System</td></tr><tr><td>Chapter 8 — Capability Manager</td></tr><tr><td>Chapter 10 — Self-Healing Kernel</td></tr><tr><td>Chapter 12 — Provider Router</td></tr><tr><td>Chapter 15 — Execution Policies</td></tr><tr><td>Chapter 28 — Observability</td></tr><tr><td>Chapter 37 — Jaspa OS v3 Architecture</td></tr></table>
+      </div>
+      <div class="section">
+        <h2>Engineering Observations</h2>
+        <p>Execution Engine v2 represents one of the most significant architectural advancements in Jaspa&#x27;s evolution. Rather than viewing execution as a single provider call, the platform now models execution as a managed workflow composed of capabilities, policies, providers, diagnostics, and recovery mechanisms. This abstraction enables deterministic behavior regardless of execution complexity while providing the flexibility required for distributed cognition and future multi-agent orchestration.</p>
+      </div>
+      <div class="closing-remarks">
+        <div class="cr-tag">// Closing Remarks</div>
+        <p>With the introduction of Execution Engine v2, Jaspa gains the ability to coordinate complex cognitive workflows through structured execution graphs and policy-driven orchestration. The following chapter builds directly upon this foundation by introducing the Self-Healing Kernel, where execution is no longer limited to detecting failures but extends to automatically diagnosing, recovering from, and adapting to operational faults without human intervention.</p>
+      </div>
+      <div class="page-stamp">
+        <span>Engineering Log #009</span><span class="dot">·</span><span>Page 9</span><span class="dot">·</span><span>Version 2.0</span>
+      </div>
+    </div>
+  </div>
+  <div class="turn-wrap">
+    <a href="v2_engineering_log_008.html" class="turn-btn"><span class="flip-icon">←</span> Turn Page</a>
+    <a href="#" class="turn-btn disabled" aria-disabled="true">Turn Page <span class="flip-icon">→</span></a>
+    <!-- Next: Chapter 8 — Capability Manager (not yet supplied) -->
+  </div>
+  <div class="bottom-close">
+    <a href="projects.html#ai-cognitive"><span class="close-icon">✕</span> Close Notebook</a>
+  </div>
+<script>
+function toggleJumpMenu(btn){
+  var menu=document.getElementById('jumpMenu');
+  menu.classList.toggle('open');btn.classList.toggle('open');
+  document.addEventListener('click',function c(e){
+    if(!btn.contains(e.target)&&!menu.contains(e.target)){menu.classList.remove('open');btn.classList.remove('open');document.removeEventListener('click',c);}
+  });
+}
+</script>
+<script src="v2_nav.js"></script>
+</body>
+</html>

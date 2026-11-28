@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Appendix D — Acceptance Test Catalogue | Jaspa OS Engineering Journal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,400;1,8..60,500&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#f3ecd9; --paper-edge:#e7dcc0; --ink:#23241f; --ink-soft:#4a4a3f; --ink-faint:#8a8672;
+    --rule:#c9bd9c; --accent:#8a3324; --accent-2:#3f5c4a; --accent-blue:#3a5f7d; --stamp:#6b6350;
+    --bar-fill:#3f5c4a; --bar-empty:#d8cead;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #1c1a15; }
+  body { font-family: 'Source Serif 4', Georgia, serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
+  .exit-strip { background: #14120e; border-bottom: 1px solid #2a271f; padding: 0.7rem 1.5rem; display: flex; justify-content: space-between; align-items: center; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 0.5px; }
+  .exit-strip a { color: #a8a290; text-decoration: none; transition: color 0.2s; }
+  .exit-strip a:hover { color: #f3ecd9; }
+  .exit-strip .vol-tag { color: #6b6350; text-transform: uppercase; letter-spacing: 2px; }
+  .notebook-stage { min-height: calc(100vh - 46px); display: flex; justify-content: center; padding: 3rem 1.25rem 2rem; background: radial-gradient(ellipse at 50% -10%, #2a2620 0%, transparent 60%), #1c1a15; }
+  .page { position: relative; width: 100%; max-width: 760px; background: var(--paper); box-shadow: 0 1px 0 rgba(255,255,255,0.4) inset, 0 30px 60px -20px rgba(0,0,0,0.6), 0 0 0 1px var(--paper-edge); border-radius: 2px; padding: 3.5rem 3.25rem 2.75rem; }
+  .page::before { content: ''; position: absolute; inset: 0; background-image: repeating-linear-gradient(180deg, transparent 0px, transparent 31px, rgba(140,130,95,0.07) 32px); pointer-events: none; border-radius: 2px; }
+  .page::after { content: ''; position: absolute; top: 0; bottom: 0; left: 2.25rem; width: 1px; background: rgba(176,72,63,0.28); pointer-events: none; }
+  .page > * { position: relative; z-index: 1; }
+  @media (max-width: 640px) { .page { padding: 2.5rem 1.5rem 2rem; } .page::after { left: 1.1rem; } }
+  .masthead { text-align: center; padding-bottom: 1.5rem; margin-bottom: 2.25rem; border-bottom: 1px solid var(--rule); }
+  .masthead .journal-name { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 3px; text-transform: uppercase; color: var(--stamp); }
+  .masthead .journal-vol { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 2px; color: var(--ink-faint); margin-top: 0.3rem; }
+  .log-header { margin-bottom: 1.75rem; }
+  .log-number { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); font-weight: 700; margin-bottom: 0.4rem; }
+  .log-title { font-family: 'Source Serif 4', Georgia, serif; font-weight: 600; font-size: 1.9rem; line-height: 1.2; color: var(--ink); margin: 0 0 0.6rem; }
+  .log-kicker { font-family: 'Source Serif 4', Georgia, serif; font-style: italic; font-size: 1rem; color: var(--accent-2); margin-bottom: 0; }
+  .field-table { margin-top: 1.75rem; border-top: 1px dashed var(--rule); }
+  .field-row { display: flex; gap: 1.25rem; padding: 0.65rem 0; border-bottom: 1px dashed var(--rule); }
+  .field-label { flex: 0 0 150px; font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; letter-spacing: 1.5px; text-transform: uppercase; color: var(--stamp); padding-top: 0.15rem; }
+  .field-value { flex: 1; font-size: 0.98rem; color: var(--ink-soft); line-height: 1.6; }
+  @media (max-width: 640px) { .field-row { flex-direction: column; gap: 0.2rem; } .field-label { flex: none; } }
+  .section { margin: 2.5rem 0; }
+  .section h2 { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; letter-spacing: 2px; text-transform: uppercase; color: var(--accent-2); font-weight: 700; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--rule); }
+  .section h3 { font-family: 'Source Serif 4', Georgia, serif; font-style: italic; font-weight: 600; font-size: 1.15rem; color: var(--ink); margin: 1.5rem 0 0.75rem; }
+  .section p { font-size: 1.03rem; line-height: 1.85; color: var(--ink); margin: 0 0 1rem; }
+  .drop-line { font-style: italic; color: var(--accent); font-weight: 600; border-left: 3px solid var(--accent); padding-left: 1rem; margin: 1.5rem 0; }
+  ul.plain-list { margin: 0 0 1rem; padding-left: 1.3rem; }
+  ul.plain-list li { font-size: 1rem; line-height: 1.75; color: var(--ink); margin-bottom: 0.4rem; }
+  .concept-block { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; line-height: 1.75; color: var(--ink-soft); background: rgba(176,72,63,0.05); border: 1px dashed var(--rule); padding: 1.4rem 1rem; margin: 1.5rem 0; text-align: center; white-space: pre; overflow-x: auto; }
+  .concept-block .arrow { color: var(--accent); font-weight: 700; }
+  .concept-block .node { color: var(--ink); font-weight: 600; }
+  .principle-plaque { margin: 1.5rem 0; border: 1px solid var(--ink); border-radius: 3px; padding: 1.25rem 1.5rem; background: rgba(255,255,255,0.3); text-align: center; }
+  .principle-plaque .pl-tag { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 2px; text-transform: uppercase; color: var(--stamp); margin-bottom: 0.6rem; }
+  .principle-plaque .pl-title { font-family: 'Source Serif 4', Georgia, serif; font-weight: 700; font-style: italic; font-size: 1.2rem; color: var(--accent); margin: 0; }
+  .adr-block { margin: 1.5rem 0; border: 1px solid var(--rule); border-radius: 3px; overflow: hidden; }
+  .adr-header { background: rgba(176,72,63,0.08); padding: 0.6rem 1.1rem; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 1px; text-transform: uppercase; color: var(--accent); border-bottom: 1px solid var(--rule); display: flex; justify-content: space-between; }
+  .adr-body { padding: 1.1rem 1.4rem; background: rgba(255,255,255,0.25); }
+  .adr-body h4 { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 1px; text-transform: uppercase; color: var(--accent-2); margin: 0.9rem 0 0.4rem; }
+  .adr-body h4:first-child { margin-top: 0; }
+  .adr-body p { font-size: 0.95rem; margin: 0 0 0.5rem; }
+  .marginal-note { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--stamp); letter-spacing: 0.5px; text-transform: uppercase; margin: 0.4rem 0 1.5rem; padding-left: 0.9rem; border-left: 2px solid var(--rule); }
+  .lessons { list-style: none; padding: 0; margin: 0.5rem 0 0; }
+  .lessons li { position: relative; padding: 0.55rem 0 0.55rem 1.6rem; font-size: 0.98rem; line-height: 1.65; color: var(--ink); border-bottom: 1px dotted var(--rule); }
+  .lessons li:last-child { border-bottom: none; }
+  .lessons li::before { content: '—'; position: absolute; left: 0; color: var(--accent); font-weight: 700; }
+  .snapshot-box { margin: 1.5rem 0; border: 1px solid var(--ink); border-radius: 3px; padding: 1.4rem 1.6rem; background: rgba(255,255,255,0.3); }
+  .snapshot-box .snap-title { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 2px; text-transform: uppercase; color: var(--ink); font-weight: 700; margin-bottom: 1rem; padding-bottom: 0.6rem; border-bottom: 1px dashed var(--rule); }
+  .snap-row { display: flex; gap: 1.25rem; padding: 0.4rem 0; font-size: 0.92rem; }
+  .snap-row .snap-label { flex: 0 0 150px; font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; letter-spacing: 1px; text-transform: uppercase; color: var(--stamp); padding-top: 0.1rem; }
+  .snap-row .snap-value { flex: 1; color: var(--ink); }
+  .snap-checks { list-style: none; padding: 0; margin: 0; }
+  .snap-checks li { font-size: 0.92rem; color: var(--ink); padding: 0.25rem 0; }
+  .snap-checks li::before { content: '✓ '; color: var(--accent-2); font-weight: 700; }
+  .snap-stats { display: flex; gap: 2rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--rule); flex-wrap: wrap; }
+  .snap-stat { text-align: left; }
+  .snap-stat .stat-num { font-family: 'JetBrains Mono', monospace; font-size: 1.4rem; font-weight: 700; color: var(--accent-2); display: block; }
+  .snap-stat .stat-label { font-family: 'JetBrains Mono', monospace; font-size: 0.64rem; letter-spacing: 1px; text-transform: uppercase; color: var(--stamp); }
+  .state-panel { margin-top: 3rem; padding-top: 2rem; border-top: 2px solid var(--ink); }
+  .state-panel .state-title { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; letter-spacing: 3px; text-transform: uppercase; color: var(--ink); font-weight: 700; margin-bottom: 0.25rem; }
+  .state-panel .state-sub { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--stamp); margin-bottom: 1.5rem; }
+  .gauge-row { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 0.55rem 0; }
+  .gauge-label { font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; color: var(--ink-soft); flex: 0 0 160px; }
+  .gauge-bar { flex: 1; font-family: 'JetBrains Mono', monospace; font-size: 0.95rem; letter-spacing: 1px; text-align: right; }
+  .gauge-bar .fill { color: var(--bar-fill); }
+  .gauge-bar .empty { color: var(--bar-empty); }
+  .gauge-pct { flex: 0 0 42px; text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--stamp); }
+  @media (max-width: 640px) { .gauge-row { flex-wrap: wrap; } .gauge-label { flex: 1 1 100%; } .gauge-pct { display:none; } }
+  .next-question { margin: 2.5rem 0 0.5rem; padding: 1.5rem 1.6rem; background: rgba(63,92,74,0.06); border: 1px solid rgba(63,92,74,0.3); border-radius: 3px; }
+  .next-question .nq-tag { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 2px; text-transform: uppercase; color: var(--accent-2); margin-bottom: 0.75rem; }
+  .next-question p { font-size: 0.98rem; line-height: 1.75; color: var(--ink); margin: 0 0 0.75rem; }
+  .next-question p:last-child { margin-bottom: 0; }
+  .page-stamp { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--rule); display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem 1.4rem; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 1px; text-transform: uppercase; color: var(--stamp); }
+  .page-stamp .dot { color: var(--rule); }
+  .turn-wrap { max-width: 760px; width: 100%; display: flex; justify-content: space-between; margin: 1.25rem auto 0; padding: 0 0.25rem; }
+  .turn-btn { display: inline-flex; align-items: center; gap: 0.55rem; background: #14120e; border: 1px solid #3a3628; color: #e6dfc7; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; letter-spacing: 1.5px; text-transform: uppercase; text-decoration: none; padding: 0.7rem 1.3rem; border-radius: 3px; transition: background 0.2s, border-color 0.2s, transform 0.15s; }
+  .turn-btn:hover { background: #221f18; border-color: var(--accent); transform: translateX(3px); }
+  .turn-btn .flip-icon { font-size: 1rem; transform: translateY(-1px); }
+  .turn-btn.disabled { opacity: 0.35; pointer-events: none; }
+  .bottom-close { max-width: 760px; margin: 1.75rem auto 0; padding: 0 0.25rem; text-align: center; }
+  .bottom-close a { display: inline-flex; align-items: center; gap: 0.5rem; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 1.5px; text-transform: uppercase; color: #a8a290; text-decoration: none; padding: 0.6rem 0; transition: color 0.2s; }
+  .bottom-close a:hover { color: #f3ecd9; }
+  .bottom-close .close-icon { font-size: 0.85rem; }
+
+  .ref-table { width:100%; border-collapse:collapse; margin:1.25rem 0; font-size:0.88rem; }
+  .ref-table th, .ref-table td { border:1px solid var(--rule); padding:0.5rem 0.7rem; text-align:left; vertical-align:top; }
+  .ref-table th { background:rgba(176,72,63,0.08); font-family:'JetBrains Mono',monospace; font-size:0.64rem; letter-spacing:1px; text-transform:uppercase; color:var(--accent-2); }
+  .ref-table td { color:var(--ink); }
+  .term-card { margin:1.1rem 0; padding:1rem 1.2rem; border:1px solid var(--rule); border-radius:3px; background:rgba(255,255,255,0.28); }
+  .term-card .term-name { font-family:'Source Serif 4',Georgia,serif; font-weight:700; font-style:italic; font-size:1.08rem; color:var(--accent); margin:0 0 0.5rem; }
+  .term-card .term-field { font-size:0.9rem; margin:0.35rem 0; color: var(--ink); }
+  .term-card .term-field b { font-family:'JetBrains Mono',monospace; font-size:0.63rem; letter-spacing:1px; text-transform:uppercase; color:var(--stamp); display:block; margin-bottom:0.1rem; font-style:normal; }
+  .letter-divider { font-family:'JetBrains Mono',monospace; font-size:1.3rem; font-weight:700; color:var(--accent); border-bottom:2px solid var(--ink); padding-bottom:0.3rem; margin:2.25rem 0 1rem; letter-spacing:1px; }
+  .mini-block { margin:1rem 0; border:1px solid var(--rule); border-radius:3px; overflow:hidden; }
+  .mini-head { background:rgba(63,92,74,0.08); padding:0.55rem 1rem; font-family:'JetBrains Mono',monospace; font-size:0.7rem; letter-spacing:1px; text-transform:uppercase; color:var(--accent-2); border-bottom:1px solid var(--rule); display:flex; justify-content:space-between; }
+  .mini-body { padding:0.85rem 1.1rem; background:rgba(255,255,255,0.22); font-size:0.92rem; }
+  .mini-body p { margin:0 0 0.4rem; }
+  .mini-body .mb-label { font-family:'JetBrains Mono',monospace; font-size:0.62rem; letter-spacing:1px; text-transform:uppercase; color:var(--stamp); margin:0.5rem 0 0.1rem; }
+  .mini-body .mb-label:first-child { margin-top:0; }
+  .stat-strip { display:flex; flex-wrap:wrap; gap:1.75rem; margin:1.25rem 0; padding:1rem 1.2rem; border:1px solid var(--ink); border-radius:3px; background:rgba(255,255,255,0.3); }
+  .stat-strip .stat { text-align:left; }
+  .stat-strip .stat .n { font-family:'JetBrains Mono',monospace; font-size:1.3rem; font-weight:700; color:var(--accent-2); display:block; }
+  .stat-strip .stat .l { font-family:'JetBrains Mono',monospace; font-size:0.6rem; letter-spacing:1px; text-transform:uppercase; color:var(--stamp); }
+  .closing-remarks { margin:2.5rem 0 0.5rem; padding:1.5rem 1.6rem; background:rgba(63,92,74,0.06); border:1px solid rgba(63,92,74,0.3); border-radius:3px; }
+  .closing-remarks .cr-tag { font-family:'JetBrains Mono',monospace; font-size:0.66rem; letter-spacing:2px; text-transform:uppercase; color:var(--accent-2); margin-bottom:0.75rem; }
+  .closing-remarks p { font-size:0.98rem; line-height:1.75; color:var(--ink); margin:0 0 0.75rem; }
+  .closing-remarks p:last-child { margin-bottom:0; }
+</style>
+</head>
+<body>
+
+  <div class="exit-strip">
+    <a href="blogs.html#ai">← Close Notebook</a>
+    <span class="vol-tag">Jaspa OS · Engineering Journal · Vol. I</span>
+  </div>
+
+  <div class="notebook-stage">
+    <div class="page">
+
+      <div class="masthead">
+        <div class="journal-name">Jaspa OS — Cognitive Platform</div>
+        <div class="journal-vol">Engineering Journal · Volume I · Appendices</div>
+      </div>
+
+      <div class="log-header">
+        <div class="log-number">Appendix D</div>
+        <h1 class="log-title">Acceptance Test Catalogue</h1>
+        <p class="log-kicker">Validating behaviour, not implementation.</p>
+      </div>
+
+
+      <div class="section">
+        <h2>Purpose</h2>
+        <p>A cognitive platform cannot be considered complete simply because it compiles or executes successfully. Every architectural component must demonstrate that it satisfies its intended responsibilities under predictable and repeatable conditions.</p>
+        <p>Unlike unit tests, which verify individual functions, or integration tests, which verify communication between components, Acceptance Tests validate architectural behaviour from the perspective of the platform itself. This appendix provides the complete catalogue of acceptance tests defined for Jaspa OS Version 1.</p>
+        <p class="drop-line">Does the completed capability behave according to its architectural specification? Each acceptance test is intentionally implementation-independent — a provider may be rewritten, the execution engine may evolve, internal algorithms may change — if the acceptance tests continue to pass, the architectural contract remains intact.</p>
+        <h3>Acceptance Test Lifecycle</h3>
+        <div class="concept-block"><span class="node">Feature Complete → Acceptance Test → Validation → Review → Architecture Approved → Production Ready</span></div>
+      </div>
+
+
+<div class="section"><h2>Acceptance Test Catalogue</h2>
+<div class="mini-block"><div class="mini-head"><span>AT-001 — Capability Registration</span><span>#004</span></div><div class="mini-body">
+<div class="mb-label">Component</div><p>Capability Registry</p>
+<div class="mb-label">Objective</div><p>Verify that newly introduced capabilities are correctly registered and discoverable.</p>
+<div class="mb-label">Expected Result</div><p>Capability appears in registry; metadata is complete; duplicate registration is rejected.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>AT-002 — Execution Engine</span><span>#005, #006</span></div><div class="mini-body">
+<div class="mb-label">Component</div><p>Execution Engine</p>
+<div class="mb-label">Objective</div><p>Verify deterministic execution of planned workflows.</p>
+<div class="mb-label">Expected Result</div><p>Identical execution sequence for identical workflows.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>AT-003 — Execution DAG Validation</span><span>#006</span></div><div class="mini-body">
+<div class="mb-label">Component</div><p>Execution DAG</p>
+<div class="mb-label">Objective</div><p>Verify dependency resolution.</p>
+<div class="mb-label">Expected Result</div><p>Only Directed Acyclic Graphs accepted.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>AT-004 — Reflection Layer</span><span>#007</span></div><div class="mini-body">
+<div class="mb-label">Component</div><p>Reflection Layer</p>
+<div class="mb-label">Objective</div><p>Verify execution evaluation before response delivery.</p>
+<div class="mb-label">Expected Result</div><p>Reflection successfully evaluates completed execution.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>AT-005 — Personality Layer</span><span>#008</span></div><div class="mini-body">
+<div class="mb-label">Component</div><p>Personality Layer</p>
+<div class="mb-label">Objective</div><p>Verify consistent behavioural identity across executions.</p>
+<div class="mb-label">Expected Result</div><p>Platform personality remains stable without affecting reasoning correctness.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>AT-006 — Knowledge Provider</span><span>#009, #010</span></div><div class="mini-body">
+<div class="mb-label">Component</div><p>Knowledge Engine</p>
+<div class="mb-label">Objective</div><p>Verify provider integration.</p>
+<div class="mb-label">Expected Result</div><p>Knowledge returned in canonical format.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>AT-007 — Canonical Data Model</span><span>#010, #012</span></div><div class="mini-body">
+<div class="mb-label">Component</div><p>Translation Layer</p>
+<div class="mb-label">Objective</div><p>Verify provider-neutral data representation.</p>
+<div class="mb-label">Expected Result</div><p>Canonical representation remains identical regardless of provider.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>AT-008 — Vertical Slice</span><span>#013</span></div><div class="mini-body">
+<div class="mb-label">Component</div><p>Platform Architecture</p>
+<div class="mb-label">Objective</div><p>Validate complete end-to-end execution.</p>
+<div class="mb-label">Expected Result</div><p>Entire platform completes execution successfully.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>AT-009 — Reference Provider</span><span>#014, #018</span></div><div class="mini-body">
+<div class="mb-label">Component</div><p>Provider SDK</p>
+<div class="mb-label">Objective</div><p>Verify provider compliance.</p>
+<div class="mb-label">Expected Result</div><p>Provider conforms to interface specification.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>AT-010 — Knowledge Fusion</span><span>#015</span></div><div class="mini-body">
+<div class="mb-label">Component</div><p>Knowledge Engine</p>
+<div class="mb-label">Objective</div><p>Verify multiple knowledge sources merge correctly.</p>
+<div class="mb-label">Expected Result</div><p>Single unified knowledge representation.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>AT-011 — Trust Framework</span><span>#016</span></div><div class="mini-body">
+<div class="mb-label">Component</div><p>Trust Framework</p>
+<div class="mb-label">Objective</div><p>Verify confidence calculation.</p>
+<div class="mb-label">Expected Result</div><p>Confidence reflects provenance and validation.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>AT-012 — Extensibility Framework</span><span>#017</span></div><div class="mini-body">
+<div class="mb-label">Component</div><p>Extension Manager</p>
+<div class="mb-label">Objective</div><p>Verify new providers integrate without kernel modification.</p>
+<div class="mb-label">Expected Result</div><p>Provider installed and operational.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>AT-013 — Provider SDK</span><span>#018</span></div><div class="mini-body">
+<div class="mb-label">Component</div><p>Provider SDK</p>
+<div class="mb-label">Objective</div><p>Validate SDK compliance.</p>
+<div class="mb-label">Expected Result</div><p>Provider compiles and satisfies interface requirements.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>AT-014 — Acceptance Framework</span><span>#019</span></div><div class="mini-body">
+<div class="mb-label">Component</div><p>Acceptance Testing</p>
+<div class="mb-label">Objective</div><p>Verify acceptance test execution.</p>
+<div class="mb-label">Expected Result</div><p>Acceptance framework correctly evaluates architectural behaviour.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>AT-015 — Observability</span><span>#020</span></div><div class="mini-body">
+<div class="mb-label">Component</div><p>Observability Layer</p>
+<div class="mb-label">Objective</div><p>Verify generation of logs, metrics, and traces.</p>
+<div class="mb-label">Expected Result</div><p>Execution produces complete operational telemetry.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>AT-016 — Telemetry</span><span>#021</span></div><div class="mini-body">
+<div class="mb-label">Component</div><p>Telemetry Engine</p>
+<div class="mb-label">Objective</div><p>Verify operational metric collection.</p>
+<div class="mb-label">Expected Result</div><p>Performance metrics recorded accurately.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>AT-017 — Self-Diagnostics</span><span>#022</span></div><div class="mini-body">
+<div class="mb-label">Component</div><p>Diagnostic Engine</p>
+<div class="mb-label">Objective</div><p>Verify platform health inspection.</p>
+<div class="mb-label">Expected Result</div><p>Failures detected and reported.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>AT-018 — Provider Lifecycle</span><span>#023</span></div><div class="mini-body">
+<div class="mb-label">Component</div><p>Provider Manager</p>
+<div class="mb-label">Objective</div><p>Verify provider installation through retirement.</p>
+<div class="mb-label">Expected Result</div><p>Lifecycle completes successfully.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>AT-019 — Version Compatibility</span><span>#024</span></div><div class="mini-body">
+<div class="mb-label">Component</div><p>Compatibility Manager</p>
+<div class="mb-label">Objective</div><p>Verify compatibility validation.</p>
+<div class="mb-label">Expected Result</div><p>Unsupported providers rejected; compatible providers accepted.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>AT-020 — Failure Isolation</span><span>#025</span></div><div class="mini-body">
+<div class="mb-label">Component</div><p>Execution Engine</p>
+<div class="mb-label">Objective</div><p>Verify isolated component failures.</p>
+<div class="mb-label">Expected Result</div><p>Remaining platform continues operating.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>AT-021 — Capability Health</span><span>#026</span></div><div class="mini-body">
+<div class="mb-label">Component</div><p>Capability Monitor</p>
+<div class="mb-label">Objective</div><p>Verify health reporting.</p>
+<div class="mb-label">Expected Result</div><p>Healthy capabilities remain available; unhealthy capabilities removed from routing.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>AT-022 — Production Deployment</span><span>#027</span></div><div class="mini-body">
+<div class="mb-label">Component</div><p>Deployment Architecture</p>
+<div class="mb-label">Objective</div><p>Verify production readiness.</p>
+<div class="mb-label">Expected Result</div><p>Deployment satisfies operational requirements.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>AT-023 — Distributed Planning</span><span>#028</span></div><div class="mini-body">
+<div class="mb-label">Component</div><p>Planning Engine</p>
+<div class="mb-label">Objective</div><p>Verify decomposition of complex objectives.</p>
+<div class="mb-label">Expected Result</div><p>Tasks distributed correctly.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>AT-024 — Security Model</span><span>#029</span></div><div class="mini-body">
+<div class="mb-label">Component</div><p>Security Layer</p>
+<div class="mb-label">Objective</div><p>Verify policy enforcement.</p>
+<div class="mb-label">Expected Result</div><p>Unauthorized actions rejected; permissions enforced.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>AT-025 — Human Oversight</span><span>#030</span></div><div class="mini-body">
+<div class="mb-label">Component</div><p>Governance Layer</p>
+<div class="mb-label">Objective</div><p>Verify approval workflows.</p>
+<div class="mb-label">Expected Result</div><p>Human intervention requested where required.</p>
+</div></div>
+<div class="mini-block"><div class="mini-head"><span>AT-026 — Engineering Governance</span><span>#031</span></div><div class="mini-body">
+<div class="mb-label">Component</div><p>Engineering Process</p>
+<div class="mb-label">Objective</div><p>Verify architecture changes are documented.</p>
+<div class="mb-label">Expected Result</div><p>Architectural modifications include ADRs and documentation.</p>
+</div></div>
+</div>
+      <div class="section">
+        <h3>Acceptance Test Workflow</h3>
+        <div class="concept-block"><span class="node">Architecture Complete → Acceptance Test Executed → Requirements Verified → Reflection Review → Engineering Approval → Production Deployment</span></div>
+      </div>
+
+      <div class="section">
+        <h2>Engineering Observations</h2>
+        <p>The acceptance tests defined throughout this appendix collectively validate the architectural integrity of Jaspa OS Version 1. They intentionally focus on externally observable behaviour rather than internal implementation details, allowing the platform to evolve without invalidating its architectural contracts.</p>
+        <p class="drop-line">Acceptance testing becomes not merely a quality assurance activity, but an essential mechanism for preserving architectural consistency over the lifetime of the platform.</p>
+      </div>
+
+
+      <div class="closing-remarks">
+        <div class="cr-tag">// Closing Remarks</div>
+        <p>Acceptance testing represents the final stage of architectural validation. While unit tests confirm that software functions correctly and integration tests verify communication between components, acceptance tests demonstrate that the platform behaves according to its intended design.</p>
+        <p>Together with the Architecture Decision Records and Engineering Principles documented in the preceding appendices, this catalogue establishes a durable verification framework that future versions of Jaspa can continue to extend while preserving the architectural foundations laid in Version 1.</p>
+      </div>
+
+
+      <div class="page-stamp">
+        <span>Appendix D</span><span class="dot">·</span><span>Page 41 of 72</span><span class="dot">·</span><span>Version 1.0</span>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="turn-wrap">
+    <a href="appendix_c.html" class="turn-btn"><span class="flip-icon">←</span> Turn Page</a>
+    <a href="appendix_e.html" class="turn-btn">Turn Page <span class="flip-icon">→</span></a>
+    
+  </div>
+
+  <div class="bottom-close">
+    <a href="blogs.html#ai"><span class="close-icon">✕</span> Close Notebook</a>
+  </div>
+
+</body>
+</html>
