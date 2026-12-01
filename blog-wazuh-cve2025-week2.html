@@ -66,10 +66,10 @@
     <section class="mag-section">
       <h2>🧠 Understanding CVE-2025-29824 (In Simple Terms)</h2>
       <p>
-        CVE-2025-29824 is a high-severity remote code execution (RCE) vulnerability affecting certain Linux environments.
-        A vulnerable package can allow an attacker to:
-        <br>• Execute arbitrary commands
-        <br>• Escalate privileges
+        CVE-2025-29824 is a high-severity privilege escalation vulnerability in the Windows Common Log File System (CLFS) driver.
+        It is a use-after-free flaw that was exploited in the wild before Microsoft released a patch. A local attacker can use it to:
+        <br>• Execute code with elevated privileges
+        <br>• Escalate to SYSTEM
         <br>• Pivot deeper into the network
         <br><br>
         That makes it perfect for testing real defensive blue-team workflows.
@@ -178,7 +178,7 @@
 </main>
 
 <footer>
-  <p>&copy; 2025 Mark Andrew Wanjau | Built by Makbuilt Solutions</p>
+  <p>&copy; 2026 Mark Andrew Wanjau | Built by Makbuilt Solutions</p>
 </footer>
 
 </body>

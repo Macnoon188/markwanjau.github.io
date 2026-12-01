@@ -22,7 +22,10 @@ function draw() {
   ctx.fillStyle = "#0f0";
   ctx.font = fontSize + "px monospace";
 
-  const contentWidth = 900; 
+  // Keep the centre column (900px) clear of rain. On screens narrower than the
+  // column the gutter would go negative and nothing would draw, so fall back
+  // to full-width rain there.
+  const contentWidth = canvas.width > 900 ? 900 : 0;
   const gutter = (canvas.width - contentWidth) / 2;
 
   for (let i = 0; i < drops.length; i++) {
@@ -31,7 +34,7 @@ function draw() {
     const y = drops[i] * fontSize;
 
     // draw ONLY left + right sides
-    if (x < gutter || x > gutter + contentWidth) {
+    if (contentWidth === 0 || x < gutter || x > gutter + contentWidth) {
       ctx.fillText(text, x, y);
     }
 
