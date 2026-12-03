@@ -155,46 +155,21 @@
       text-decoration: none;
     }
 
-    /* ── Engineering Notebook project card — distinct journal-toned styling ── */
-    .notebook-proj-card {
-      background: linear-gradient(135deg, #17140f, #1e1a12);
-      border: 1px solid #3a3221;
-      position: relative;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
+    /* ── Engineering Notebook series card: standard card + glossy green outline ── */
+    .proj-card.series-card {
+      border: 1px solid rgba(129,255,127,0.55);
+      background:
+        linear-gradient(160deg, rgba(129,255,127,0.07) 0%, rgba(129,255,127,0) 38%),
+        #0d1117;
+      box-shadow: 0 0 0 1px rgba(129,255,127,0.12), 0 0 14px rgba(129,255,127,0.22), inset 0 1px 0 rgba(255,255,255,0.09);
     }
-    .notebook-proj-card::before {
-      content: '';
-      position: absolute;
-      top: 0; bottom: 0; left: 0;
-      width: 4px;
-      background: linear-gradient(180deg, #b0483f, #8a3324);
+    .proj-card.series-card::before {
+      opacity: 1;
+      background: linear-gradient(90deg, rgba(129,255,127,0), #81ff7f 50%, rgba(129,255,127,0));
     }
-    .notebook-proj-card img {
-      width: 100%;
-      height: 140px;
-      object-fit: cover;
-      border-radius: 6px;
-      margin-bottom: 0.85rem;
-      border: 1px solid #3a3221;
-    }
-    .notebook-proj-card h3 {
-      font-family: Georgia, serif;
-      color: #f3ecd9;
-      font-size: 1.05rem;
-    }
-    .notebook-proj-card p {
-      color: #b8ae94;
-    }
-    .notebook-proj-card .status-badge.status-notebook {
-      background: rgba(176,72,63,0.15);
-      color: #d9c98a;
-      border: 1px solid rgba(176,72,63,0.35);
-    }
-    .notebook-proj-card a.proj-link {
-      color: #d9c98a;
-      font-family: monospace;
+    .proj-card.series-card:hover {
+      border-color: #81ff7f;
+      box-shadow: 0 0 0 1px rgba(129,255,127,0.25), 0 0 22px rgba(129,255,127,0.4), inset 0 1px 0 rgba(255,255,255,0.12);
     }
   </style>
 </head>
@@ -374,12 +349,12 @@
         <span class="category-tag">COGNITIVE PLATFORM</span>
       </div>
       <div class="proj-cards">
-        <div class="proj-card notebook-proj-card">
-          <img src="images/jaspa-notebook-cover.jpg" alt="Jaspa OS Engineering Journal" />
-          <span class="status-badge status-notebook">Ongoing · Vol. I</span>
-          <h3>Jaspa OS — Engineering Journal</h3>
-          <p>A page-by-page engineering notebook tracking the build of Jaspa OS — a cognitive platform built on Hermes-Agent — from first principles through architecture, providers, and platform governance. 72 planned pages, 24 published.</p>
-          <a href="notebook_volumes.html" class="proj-link">Open the Notebook →</a>
+        <div class="proj-card series-card">
+          <span class="proj-card-icon">📚</span>
+          <span class="status-badge status-active">Ongoing Series</span>
+          <h3>Jaspa OS — Engineering Notebooks</h3>
+          <p>An ongoing series of engineering notebooks documenting how Jaspa OS, a cognitive platform built on Hermes-Agent, is designed and built, one volume at a time. New volumes are added as they are written. Start with the volume library.</p>
+          <a href="notebook_volumes.html" class="proj-link">Browse the Volumes →</a>
         </div>
       </div>
     </section>
