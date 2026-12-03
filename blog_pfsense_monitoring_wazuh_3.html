@@ -78,12 +78,12 @@
         <pre><code>
 File: /var/ossec/etc/ossec.conf
 
-<remote>
-  <connection>syslog</connection>
-  <port>514</port>
-  <protocol>udp</protocol>
-  <allowed-ips>192.168.0.0/24</allowed-ips>
-</remote>
+&lt;remote&gt;
+  &lt;connection&gt;syslog&lt;/connection&gt;
+  &lt;port&gt;514&lt;/port&gt;
+  &lt;protocol&gt;udp&lt;/protocol&gt;
+  &lt;allowed-ips&gt;192.168.0.0/24&lt;/allowed-ips&gt;
+&lt;/remote&gt;
         </code></pre>
       </div>
 
@@ -104,13 +104,13 @@ sudo systemctl restart wazuh-manager
         <pre><code>
 File: /var/ossec/etc/rules/pfsense_rules.xml
 
-<group name="pfsense,">
-  <rule id="700001" level="5">
-    <decoded_as>syslog</decoded_as>
-    <match>filterlog:</match>
-    <description>pfSense Firewall Event</description>
-  </rule>
-</group>
+&lt;group name="pfsense,"&gt;
+  &lt;rule id="700001" level="5"&gt;
+    &lt;decoded_as&gt;syslog&lt;/decoded_as&gt;
+    &lt;match&gt;filterlog:&lt;/match&gt;
+    &lt;description&gt;pfSense Firewall Event&lt;/description&gt;
+  &lt;/rule&gt;
+&lt;/group&gt;
         </code></pre>
       </div>
 

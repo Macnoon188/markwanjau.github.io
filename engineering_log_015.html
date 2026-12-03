@@ -102,12 +102,80 @@
   .bottom-close a { display: inline-flex; align-items: center; gap: 0.5rem; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 1.5px; text-transform: uppercase; color: #a8a290; text-decoration: none; padding: 0.6rem 0; transition: color 0.2s; }
   .bottom-close a:hover { color: #f3ecd9; }
   .bottom-close .close-icon { font-size: 0.85rem; }
+  /* ============ JUMP-TO-PAGE DROPDOWN ============ */
+  .jump-nav { position: relative; }
+  .jump-toggle {
+    background: none;
+    border: none;
+    color: #a8a290;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    padding: 0;
+    transition: color 0.2s;
+  }
+  .jump-toggle:hover { color: #f3ecd9; }
+  .jump-toggle.open { color: #f3ecd9; }
+  .jump-menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 10px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1c1a15;
+    border: 1px solid #3a3628;
+    border-radius: 6px;
+    padding: 0.5rem 0;
+    min-width: 320px;
+    max-height: 70vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 40px -10px rgba(0,0,0,0.7);
+    z-index: 50;
+  }
+  .jump-menu.open { display: block; }
+  .jump-part {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.62rem;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #6b6350;
+    padding: 0.6rem 1.1rem 0.3rem;
+    border-top: 1px solid #2a271f;
+  }
+  .jump-part:first-child { border-top: none; }
+  .jump-menu a {
+    display: block;
+    padding: 0.4rem 1.1rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    color: #d8d2bc;
+    text-decoration: none;
+    transition: background 0.15s, color 0.15s;
+  }
+  .jump-menu a:hover { background: #262319; color: #f3ecd9; }
+  .jump-menu a.current { color: #b0483f; font-weight: 700; }
+  .jump-menu a.toc-link {
+    border-top: 1px solid #2a271f;
+    margin-top: 0.3rem;
+    padding-top: 0.6rem;
+    color: #8a8672;
+  }
+  @media (max-width: 560px) {
+    .exit-strip { position: relative; }
+    .jump-nav { position: static; }
+    .jump-menu { left: 8px; right: 8px; transform: none; min-width: 0; top: 100%; }
+  }
 </style>
 </head>
 <body>
 
   <div class="exit-strip">
-    <a href="blogs.html#ai">← Close Notebook</a>
+    <a href="projects.html#ai-cognitive">← Close Notebook</a>
+    <div class="jump-nav">
+      <button class="jump-toggle" onclick="toggleJumpMenu(this)">📖 Jump to Page ▾</button>
+      <div class="jump-menu" id="jumpMenu"></div>
+    </div>
     <span class="vol-tag">Jaspa OS · Engineering Journal · Vol. I</span>
   </div>
 
@@ -367,8 +435,9 @@
   </div>
 
   <div class="bottom-close">
-    <a href="blogs.html#ai"><span class="close-icon">✕</span> Close Notebook</a>
+    <a href="projects.html#ai-cognitive"><span class="close-icon">✕</span> Close Notebook</a>
   </div>
 
+  <script src="v1_nav.js"></script>
 </body>
 </html>
